@@ -4,7 +4,7 @@ import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type KeyboardEvent, useEffect, useId, useState } from "react";
-import { BETOOL_TOOLS } from "@/src/data/betool";
+import { searchTools } from "@/src/data/tool-search";
 import styles from "./betool.module.css";
 
 export function BeToolSearch() {
@@ -13,10 +13,7 @@ export function BeToolSearch() {
   const [activeIndex, setActiveIndex] = useState(0);
   const listId = useId();
   const router = useRouter();
-  const keyword = query.trim().toLowerCase();
-  const matches = BETOOL_TOOLS.filter(({ title, description }) =>
-    `${title} ${description}`.toLowerCase().includes(keyword),
-  );
+  const matches = searchTools(query);
 
   useEffect(() => {
     if (open) {
@@ -41,6 +38,7 @@ export function BeToolSearch() {
       case "Enter":
         if (open && matches[activeIndex]) {
           event.preventDefault();
+          setOpen(false);
           router.push(matches[activeIndex].href);
         }
         break;
@@ -91,10 +89,11 @@ export function BeToolSearch() {
               tabIndex={-1}
               onMouseDown={(event) => event.preventDefault()}
               onMouseEnter={() => setActiveIndex(index)}
+              onClick={() => setOpen(false)}
             >
               {tool.title} - {tool.description}
             </Link>
-          )) : <div className={styles.noResults} role="status">无数据</div>}
+          )) : <div className={styles.noResults} role="status">未找到匹配工具，试试「PDF」或「图片」。</div>}
         </div>
       )}
     </div>

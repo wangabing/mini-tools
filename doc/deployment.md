@@ -2,7 +2,7 @@
 
 ## 发布流程
 
-Next.js 生成 `out/` 静态站点。GitHub Actions 读取 Pages 的公开地址，构建并上传静态产物。推送到 `main` 会触发发布，也可以手动运行 [Deploy to GitHub Pages](../.github/workflows/deploy-pages.yml)。执行发布前，请先确认要上线的提交。
+Next.js 生成 `out/` 静态站点。GitHub Actions 会先运行 `npm run verify`，再读取 Pages 的公开地址并上传静态产物。推送到 `main` 会触发质量检查和发布，也可以手动运行 [Deploy to GitHub Pages](../.github/workflows/deploy-pages.yml)。执行发布前，请先确认要上线的提交。
 
 | 地址 | 构建路径前缀 |
 | --- | --- |
@@ -17,10 +17,7 @@ Next.js 生成 `out/` 静态站点。GitHub Actions 读取 Pages 的公开地址
 
 ```bash
 npm ci
-npm run lint
-npm run typecheck
-npm test
-GITHUB_PAGES=true NEXT_PUBLIC_SITE_URL=https://tool.xiaozhan.info npm run build
+GITHUB_PAGES=true NEXT_PUBLIC_SITE_URL=https://tool.xiaozhan.info npm run verify
 python3 -m http.server 4173 --bind 127.0.0.1 --directory out
 ```
 

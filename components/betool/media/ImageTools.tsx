@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import Image from "next/image";
+import { useEffect, useState } from "react";
 import { CanvasPreview } from "./CanvasPreview";
 import { FilePicker, MediaResult, NumberField } from "./MediaControls";
 import { analyzeImage, canvasPoint, colorFormats, compressImage, drawTextLines, splitCanvas } from "./imageBrowser";
-import { basename, canvasBlob, canvasContext, createCanvas, downloadBlob, downloadZip, drawImageFile } from "./mediaBrowser";
+import { basename, canvasBlob, canvasContext, createCanvas, downloadBlob, downloadZip, drawImageFile, formatFileSize } from "./mediaBrowser";
 import { useMediaTask } from "./useMediaTask";
 import styles from "./media.module.css";
 
@@ -161,7 +162,15 @@ export function ImageCompressionTool() {
   const [files, setFiles] = useState<File[]>([]);
   const [quality, setQuality] = useState(75);
   const [compressed, setCompressed] = useState<Blob[]>([]);
+  const [comparison, setComparison] = useState<{ name: string; original: string; result: string }>();
   const task = useMediaTask();
+
+  useEffect(() => () => {
+    if (comparison) {
+      URL.revokeObjectURL(comparison.original);
+      URL.revokeObjectURL(comparison.result);
+    }
+  }, [comparison]);
 
   return (
     <div className={styles.panel}>
@@ -171,6 +180,7 @@ export function ImageCompressionTool() {
             onFiles={(selected) => {
               setFiles([]);
               setCompressed([]);
+              setComparison(undefined);
               task.setError("");
               if (selected.length > 30 || selected.some((file) => file.size > 25 * 1024 * 1024)) {
                 task.setError("最多选择 30 张图片，单个文件最大 25 MB。");
@@ -179,9 +189,16 @@ export function ImageCompressionTool() {
         </div>
         {files.length > 0 && <ul className={styles.queue}>{files.map((file, index) => (
           <li key={`${file.name}-${index}`}>
-            <div className={styles.filename}>{file.name} <small>{Math.round(file.size / 1024)} KB</small>
-              {compressed[index] && <small> → {(compressed[index].size / 1024).toFixed(1)} KB</small>}</div>
-            {compressed[index] && <button type="button" onClick={() => downloadBlob(compressed[index], `compressed-${file.name}`)}>下载</button>}
+            <div className={styles.filename}>{file.name} <small>{formatFileSize(file.size)}</small>
+              {compressed[index] && <small> → {formatFileSize(compressed[index].size)} · 节省 {((1 - compressed[index].size / file.size) * 100).toFixed(1)}%</small>}</div>
+            {compressed[index] && <div className={styles.iconButtons}>
+              <button type="button" aria-label={`对照 ${file.name}`} onClick={() => setComparison({
+                name: file.name,
+                original: URL.createObjectURL(file),
+                result: URL.createObjectURL(compressed[index]),
+              })}>对照</button>
+              <button type="button" onClick={() => downloadBlob(compressed[index], `compressed-${file.name}`)}>下载</button>
+            </div>}
           </li>
         ))}</ul>}
         <label className={styles.slider}>压缩质量<input type="range" min="5" max="100" value={quality} onChange={(event) => setQuality(event.target.valueAsNumber)} /><output>{quality}%</output></label>
@@ -190,10 +207,19 @@ export function ImageCompressionTool() {
             const outputs = [];
             for (const file of files) outputs.push(await compressImage(file, quality / 100));
             setCompressed(outputs);
+            setComparison(undefined);
           })}>压缩图片</button>
           {compressed.length > 1 && <button type="button" onClick={() => void task.run(() => downloadZip(compressed.map((data, index) => ({ name: `${index + 1}-${files[index].name}`, data })), "compressed-images.zip"))}>下载 ZIP</button>}
         </div>
       </fieldset>
+      {comparison && <section aria-label={`${comparison.name} 压缩对照`} className={styles.comparison}>
+        {([["原图", comparison.original], ["压缩结果", comparison.result]] as const).map(([label, url]) => (
+          <figure key={label}>
+            <figcaption>{label}</figcaption>
+            <div><Image src={url} alt={label} fill sizes="(max-width: 600px) 90vw, 50vw" unoptimized /></div>
+          </figure>
+        ))}
+      </section>}
       <MediaResult {...task} />
     </div>
   );

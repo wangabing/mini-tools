@@ -37,7 +37,7 @@ The system SHALL read the public site URL and hosted feedback endpoint from buil
 
 #### Scenario: Repository variables are configured
 - **WHEN** the Pages workflow builds with the generated Pages URL and feedback endpoint variable
-- **THEN** metadata uses the public URL and the contact page enables online feedback
+- **THEN** metadata uses the public URL and the static site exposes its current information pages
 
 ### Requirement: Deployment instructions are reproducible
 The repository SHALL document account prerequisites, exact Cloudflare Pages, GitHub Pages, and Formspree setup steps, environment configuration, commercial-use limitations, verification, alternatives, and rollback under `doc/`.

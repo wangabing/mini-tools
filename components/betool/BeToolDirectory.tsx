@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  ArrowUpToLine, ChevronDown, Coffee, House, LayoutGrid, PanelLeftClose, PanelLeftOpen, Shield,
+  ArrowUpToLine, BookOpen, ChevronDown, Coffee, House, LayoutGrid, PanelLeftClose, PanelLeftOpen, Shield,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -9,7 +9,9 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import brandIcon from "@/app/icon.png";
 import { BRAND_NAME, BRAND_SLOGAN } from "@/src/config/brand";
-import { BETOOL_CATEGORIES } from "@/src/data/betool";
+import { BETOOL_CATEGORIES, BETOOL_TOOLS } from "@/src/data/betool";
+import { LEARNING_TOOLS } from "@/src/data/learning-tools";
+import { POPULAR_TOOL_SLUGS, POPULAR_TOOL_TASKS } from "@/src/data/tool-priorities";
 import { BeToolSearch } from "./BeToolSearch";
 import styles from "./betool.module.css";
 
@@ -21,6 +23,10 @@ export function BeToolDirectory({ basePath, children }: { basePath: string; chil
   const drawer = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const assetRoot = `${basePath}/betool/`;
+  const popularTools = POPULAR_TOOL_SLUGS.map((slug) => {
+    const tool = BETOOL_TOOLS.find((entry) => entry.slug === slug);
+    return tool ? { ...tool, task: POPULAR_TOOL_TASKS[slug] } : undefined;
+  }).filter((tool): tool is NonNullable<typeof tool> => Boolean(tool));
 
   useEffect(() => {
     const updateScroll = () => setShowBackToTop(window.scrollY > 180);
@@ -72,6 +78,10 @@ export function BeToolDirectory({ basePath, children }: { basePath: string; chil
             {name}
           </button>
         ))}
+        <Link className={styles.navItem} href="/learn/" onClick={() => drawer.current?.close()}>
+          <BookOpen size={18} aria-hidden="true" />
+          学习查询
+        </Link>
         <Link className={styles.navItem} href="/donate/">
           <Coffee size={18} aria-hidden="true" />
           支持项目
@@ -137,6 +147,24 @@ export function BeToolDirectory({ basePath, children }: { basePath: string; chil
         </header>
 
         {children ?? <main className={styles.catalog} aria-label={`${BRAND_NAME}目录`}>
+          <section className={styles.quickTools} aria-labelledby="popular-tools-title">
+            <div className={styles.quickToolsHeading}>
+              <h2 id="popular-tools-title">常用工具</h2>
+              <span>优先处理高频小任务</span>
+            </div>
+            <nav aria-label="常用工具入口">
+              {popularTools.map((tool) => (
+                <Link key={tool.slug} href={tool.href} prefetch={false}>
+                  <strong>{tool.title}</strong>
+                  <span>{tool.task}</span>
+                </Link>
+              ))}
+            </nav>
+          </section>
+          <nav className={styles.learningLinks} aria-label="学习查询">
+            <Link href="/learn/"><BookOpen size={18} aria-hidden="true" />学习查询</Link>
+            {LEARNING_TOOLS.map(({ title, href }) => <Link key={href} href={href}>{title}</Link>)}
+          </nav>
           {BETOOL_CATEGORIES.map(({ id, name, tools }) => (
             <section key={id} aria-labelledby={id}>
               <h2 className={styles.categoryTitle} id={id}>{name}</h2>

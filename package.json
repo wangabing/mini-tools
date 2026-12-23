@@ -1,5 +1,5 @@
 {
-  "name": "liheng-ecommerce-profit-calculator",
+  "name": "mini-tools",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -10,7 +10,12 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "check:content": "node scripts/validate-learning-content.mjs",
+    "check:site": "node scripts/verify-static-site.mjs",
+    "check:bundles": "node scripts/check-bundle-budget.mjs",
+    "check:inventory": "node scripts/site-inventory.mjs --check",
+    "verify": "npm run lint && npm run typecheck && npm test && npm run build && npm run check:content && npm run check:site && npm run check:bundles && npm run check:inventory"
   },
   "dependencies": {
     "@e965/xlsx": "^0.20.3",

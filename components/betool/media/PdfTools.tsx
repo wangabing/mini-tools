@@ -4,7 +4,7 @@ import { Download, RotateCcw, RotateCw } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import { FilePicker, FileQueue, MediaResult, SortButtons, moveItem } from "./MediaControls";
-import { basename, downloadBlob, downloadZip, messageFor } from "./mediaBrowser";
+import { basename, downloadBlob, downloadZip, formatFileSize, messageFor } from "./mediaBrowser";
 import { compressPdf, exportPdfPages, imagesToPdf, mergePdfs, openPdf, pdfImages, pdfThumbnails } from "./pdfBrowser";
 import styles from "./media.module.css";
 
@@ -13,6 +13,7 @@ const IMAGE_ACCEPT = ".jpg,.jpeg,.png,image/jpeg,image/png";
 
 type PdfToolSlug = "mergepdf" | "splitpdf" | "managepdf" | "rotatepdf" | "compresspdf" | "imagetopdf" | "pdftoimage";
 type PdfPage = { index: number; rotation: number; selected: boolean };
+type PdfInfo = { pages?: number; error?: string };
 
 function downloadPdf(bytes: Uint8Array, name: string) {
   downloadBlob(new Blob([new Uint8Array(bytes)], { type: "application/pdf" }), name);
@@ -20,6 +21,7 @@ function downloadPdf(bytes: Uint8Array, name: string) {
 
 export function PdfTools({ slug, basePath }: { slug: PdfToolSlug; basePath: string }) {
   const [files, setFiles] = useState<File[]>([]);
+  const [fileInfo, setFileInfo] = useState<Map<File, PdfInfo>>(new Map());
   const [pages, setPages] = useState<PdfPage[]>([]);
   const [thumbnails, setThumbnails] = useState<string[]>([]);
   const [breaks, setBreaks] = useState<number[]>([]);
@@ -32,7 +34,11 @@ export function PdfTools({ slug, basePath }: { slug: PdfToolSlug; basePath: stri
   const file = files[0];
   const usesQueue = slug === "mergepdf" || slug === "imagetopdf";
   const usesPages = slug === "splitpdf" || slug === "managepdf" || slug === "rotatepdf";
-  const canDownload = slug === "mergepdf" ? files.length >= 2 : usesPages ? Boolean(pages.length) : Boolean(file);
+  const merging = slug === "mergepdf";
+  const canMerge = files.length >= 2 && files.every((entry) => fileInfo.get(entry)?.pages);
+  const totalPages = files.reduce((total, entry) => total + (fileInfo.get(entry)?.pages ?? 0), 0);
+  const pageValidationError = files.map((entry) => fileInfo.get(entry)?.error).find(Boolean);
+  const canDownload = merging ? canMerge : usesPages ? Boolean(pages.length) : Boolean(file);
   const buttonText: Record<PdfToolSlug, string> = {
     mergepdf: "合并并下载",
     splitpdf: "拆分并下载 ZIP",
@@ -57,6 +63,16 @@ export function PdfTools({ slug, basePath }: { slug: PdfToolSlug; basePath: stri
     setMessage("");
     if (usesQueue) {
       setFiles((previous) => [...previous, ...selected]);
+      if (merging) {
+        void process(async () => {
+          const inspected = new Map<File, PdfInfo>();
+          for (const entry of selected) {
+            try { inspected.set(entry, { pages: (await openPdf(entry)).getPageCount() }); }
+            catch (failure) { inspected.set(entry, { error: messageFor(failure) }); }
+          }
+          setFileInfo((previous) => new Map([...previous, ...inspected]));
+        });
+      }
       return;
     }
     setFiles([]);
@@ -121,7 +137,18 @@ export function PdfTools({ slug, basePath }: { slug: PdfToolSlug; basePath: stri
             multiple={usesQueue} disabled={busy} onFiles={selectFiles} />
           {!usesQueue && file && <span className={styles.filename}>{file.name}</span>}
         </div>
-        {usesQueue && <FileQueue files={files} onChange={setFiles} />}
+        {usesQueue && <FileQueue files={files} reorderByDrag={merging && !busy} onChange={(next) => {
+          setFiles(next);
+          if (merging) setFileInfo((previous) => new Map(next.flatMap((entry) => {
+            const info = previous.get(entry);
+            return info ? [[entry, info] as const] : [];
+          })));
+          setMessage("");
+        }} detail={merging ? (entry, index) => {
+          const info = fileInfo.get(entry);
+          return `第 ${index + 1} 份 · ${formatFileSize(entry.size)} · ${info?.pages ? `${info.pages} 页` : info?.error ? "读取失败" : "读取页数中"}`;
+        } : undefined} />}
+        {merging && files.length > 0 && <p className={styles.queueSummary}>共 {files.length} 份文件，{totalPages} 页</p>}
         {slug === "imagetopdf" && (
           <div className={styles.options} role="group" aria-label="页面边距">
             <span>页面边距</span>
@@ -201,7 +228,7 @@ export function PdfTools({ slug, basePath }: { slug: PdfToolSlug; basePath: stri
           )}
         </div>
       </fieldset>
-      <MediaResult busy={busy} error={error} message={message} />
+      <MediaResult busy={busy} error={error || pageValidationError || ""} message={message} />
     </div>
   );
 }

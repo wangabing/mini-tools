@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { getSiteUrlForPath } from "@/src/config/site";
 import styles from "@/components/betool/betool-tools.module.css";
 
-export const metadata: Metadata = { title: "隐私说明" };
+export const metadata: Metadata = { title: "隐私说明", alternates: { canonical: getSiteUrlForPath("/privacy/") } };
 
 export default function PrivacyPage() {
   return (

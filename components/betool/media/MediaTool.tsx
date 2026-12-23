@@ -1,11 +1,16 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { BETOOL_CATEGORIES } from "@/src/data/betool";
-import { ImageEditorTool } from "./ImageEditorTool";
-import { ImageCompressionTool, ImageProcessingTool, TextToImageTool } from "./ImageTools";
-import { PaymentQrTool, QrTool } from "./MatrixTools";
-import { PdfTools } from "./PdfTools";
 import styles from "./media.module.css";
+
+const ImageEditorTool = dynamic(() => import("./ImageEditorTool").then((module) => module.ImageEditorTool));
+const ImageCompressionTool = dynamic(() => import("./ImageTools").then((module) => module.ImageCompressionTool));
+const ImageProcessingTool = dynamic(() => import("./ImageTools").then((module) => module.ImageProcessingTool));
+const TextToImageTool = dynamic(() => import("./ImageTools").then((module) => module.TextToImageTool));
+const PaymentQrTool = dynamic(() => import("./MatrixTools").then((module) => module.PaymentQrTool));
+const QrTool = dynamic(() => import("./MatrixTools").then((module) => module.QrTool));
+const PdfTools = dynamic(() => import("./PdfTools").then((module) => module.PdfTools));
 
 export const MEDIA_SLUGS = [
   "mergepdf", "splitpdf", "managepdf", "rotatepdf", "compresspdf", "imagetopdf", "pdftoimage",

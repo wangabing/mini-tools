@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { BRAND_NAME } from "@/src/config/brand";
+import { getSiteUrlForPath } from "@/src/config/site";
 import styles from "@/components/betool/betool-tools.module.css";
 
-export const metadata: Metadata = { title: "支持项目" };
+export const metadata: Metadata = { title: "支持项目", alternates: { canonical: getSiteUrlForPath("/donate/") } };
 
 export default function SupportPage() {
   return (

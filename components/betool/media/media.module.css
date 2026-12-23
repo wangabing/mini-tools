@@ -317,3 +317,51 @@
   .workbench { margin: 24px 12px 0; }
   .panel { padding: 12px; }
 }
+.queue li[draggable="true"] {
+  cursor: grab;
+}
+
+.queue li[data-drop-target="true"] {
+  outline: 2px solid var(--accent, #276dcc);
+  outline-offset: -2px;
+}
+
+.fileDetail,
+.queueSummary {
+  color: #506078;
+  font-size: 0.85rem;
+}
+.comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.comparison figure {
+  min-width: 0;
+  margin: 0;
+}
+
+.comparison figcaption {
+  padding-bottom: 6px;
+  font-weight: 600;
+}
+
+.comparison figure > div {
+  position: relative;
+  height: 220px;
+  background: #f3f6f9;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.comparison img {
+  object-fit: contain;
+}
+
+@media (max-width: 580px) {
+  .comparison {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowDown, ArrowUp, Upload, X } from "lucide-react";
-import { useId, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import styles from "./media.module.css";
 
 export function FilePicker({ label, accept, multiple, disabled, onFiles }: {
@@ -68,13 +68,45 @@ export function SortButtons({ index, count, label, onMove, onRemove }: {
   );
 }
 
-export function FileQueue({ files, onChange }: { files: File[]; onChange: (files: File[]) => void }) {
+export function FileQueue({ files, onChange, detail, reorderByDrag = false }: {
+  files: File[];
+  onChange: (files: File[]) => void;
+  detail?: (file: File, index: number) => ReactNode;
+  reorderByDrag?: boolean;
+}) {
+  const dragged = useRef<number | null>(null);
+  const [target, setTarget] = useState<number | null>(null);
   if (!files.length) return null;
   return (
-    <ol className={styles.queue}>
+    <ol className={styles.queue} aria-label="文件顺序">
       {files.map((file, index) => (
-        <li key={`${file.name}-${file.lastModified}-${index}`}>
-          <span className={styles.filename}>{file.name}</span>
+        <li key={`${file.name}-${file.lastModified}-${index}`} draggable={reorderByDrag}
+          data-drop-target={target === index}
+          onDragStart={(event) => {
+            if (!reorderByDrag) return;
+            dragged.current = index;
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData("text/plain", file.name);
+          }}
+          onDragOver={(event) => {
+            if (dragged.current === null || dragged.current === index) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+            setTarget(index);
+          }}
+          onDragEnd={() => { dragged.current = null; setTarget(null); }}
+          onDrop={(event) => {
+            const from = dragged.current;
+            if (from === null || from === index || !files[from]) return;
+            event.preventDefault();
+            onChange(moveItem(files, from, index - from));
+            dragged.current = null;
+            setTarget(null);
+          }}>
+          <div className={styles.filename}>
+            <span>{file.name}</span>
+            {detail && <div className={styles.fileDetail}>{detail(file, index)}</div>}
+          </div>
           <SortButtons index={index} count={files.length} label={file.name}
             onMove={(step) => onChange(moveItem(files, index, step))}
             onRemove={() => onChange(files.filter((_, other) => index !== other))} />

@@ -35,3 +35,11 @@ export function getSiteUrl(
 ): string {
   return (env.NEXT_PUBLIC_SITE_URL || DEFAULT_SITE_URL).replace(/\/+$/, "");
 }
+
+export function getSiteUrlForPath(
+  path: string,
+  env: SiteEnvironment = process.env as unknown as SiteEnvironment,
+): string {
+  const suffix = path.startsWith("/") ? path : `/${path}`;
+  return `${getSiteUrl(env)}${suffix}`;
+}
