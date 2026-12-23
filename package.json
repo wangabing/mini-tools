@@ -14,8 +14,9 @@
     "check:content": "node scripts/validate-learning-content.mjs",
     "check:site": "node scripts/verify-static-site.mjs",
     "check:bundles": "node scripts/check-bundle-budget.mjs",
+    "check:quality": "node scripts/check-quality-gates.mjs",
     "check:inventory": "node scripts/site-inventory.mjs --check",
-    "verify": "npm run lint && npm run typecheck && npm test && npm run build && npm run check:content && npm run check:site && npm run check:bundles && npm run check:inventory"
+    "verify": "npm run lint && npm run typecheck && npm test && npm run build && npm run check:content && npm run check:site && npm run check:bundles && npm run check:quality && npm run check:inventory"
   },
   "dependencies": {
     "@e965/xlsx": "^0.20.3",

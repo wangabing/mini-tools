@@ -31,4 +31,4 @@
 
 - 表中九个官网首页均获取到 HTTP 200。IT Tools 和 OmniTools 的首页以 JavaScript 渲染，此次查阅了公开页面、前端资源与 README。部分 `github.com` 网页或文件请求超时，相关结论使用取得 HTTP 200 的 GitHub API 或 `raw.githubusercontent.com` 资料。
 - `https://tool.lu/` 本次返回 HTTP 204，未获取可核对的页面，因此未列入表格。 [在线工具](https://tool.lu/)
-- 小站工具的单数域名首页返回 HTTP 200，GitHub Pages 默认项目地址跳转到该首页。首页链接指向的 `/mergepdf` 和 `/privacy` 均返回 HTTP 200，对应末尾加斜杠的地址均返回 HTTP 404。调研环境请求复数域名 `tools.xiaozhan.info` 时未解析。 [线上首页](https://tool.xiaozhan.info/) · [合并 PDF](https://tool.xiaozhan.info/mergepdf) · [隐私说明](https://tool.xiaozhan.info/privacy) · [GitHub Pages 默认地址](https://wangabing.github.io/mini-tools/) · [仓库站点配置](../src/config/site.ts)
+- 小站工具的单数域名首页返回 HTTP 200，GitHub Pages 默认项目地址跳转到该首页。当前构建以带尾斜杠的静态路径为规范，正式发布后应按部署验收表复核 `/mergepdf/`、`/privacy/` 和项目路径。调研环境请求复数域名 `tools.xiaozhan.info` 时未解析。 [线上首页](https://tool.xiaozhan.info/) · [合并 PDF](https://tool.xiaozhan.info/mergepdf/) · [隐私说明](https://tool.xiaozhan.info/privacy/) · [GitHub Pages 默认地址](https://wangabing.github.io/mini-tools/) · [仓库站点配置](../src/config/site.ts)

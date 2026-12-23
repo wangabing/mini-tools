@@ -3,17 +3,33 @@
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type KeyboardEvent, useEffect, useId, useState } from "react";
-import { searchTools } from "@/src/data/tool-search";
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import styles from "./betool.module.css";
+
+type SearchResult = { title: string; href: string; description: string };
 
 export function BeToolSearch() {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [matches, setMatches] = useState<SearchResult[]>([]);
+  const [loading, setLoading] = useState(false);
+  const requestId = useRef(0);
   const listId = useId();
   const router = useRouter();
-  const matches = searchTools(query);
+
+  async function updateMatches(value: string) {
+    const currentRequest = ++requestId.current;
+    setLoading(true);
+    try {
+      const { searchTools } = await import("@/src/data/tool-search");
+      if (currentRequest === requestId.current) setMatches(searchTools(value));
+    } catch {
+      if (currentRequest === requestId.current) setMatches([]);
+    } finally {
+      if (currentRequest === requestId.current) setLoading(false);
+    }
+  }
 
   useEffect(() => {
     if (open) {
@@ -66,34 +82,43 @@ export function BeToolSearch() {
         value={query}
         onBlur={() => setOpen(false)}
         onChange={(event) => {
-          setQuery(event.target.value);
+          const value = event.target.value;
+          setQuery(value);
           setActiveIndex(0);
           setOpen(true);
+          void updateMatches(value);
         }}
-        onClick={() => setOpen(true)}
-        onFocus={() => setOpen(true)}
+        onClick={() => {
+          setOpen(true);
+          if (!matches.length) void updateMatches(query);
+        }}
+        onFocus={() => {
+          setOpen(true);
+          if (!matches.length) void updateMatches(query);
+        }}
         onKeyDown={handleKeyDown}
       />
       <ChevronDown className={styles.searchChevron} size={15} aria-hidden="true" />
 
       {open && (
         <div className={styles.suggestions} id={listId} role="listbox" aria-label="匹配工具">
-          {matches.length ? matches.map((tool, index) => (
-            <Link
-              key={tool.href}
-              href={tool.href}
-              prefetch={false}
-              id={`${listId}-${index}`}
-              role="option"
-              aria-selected={activeIndex === index}
-              tabIndex={-1}
-              onMouseDown={(event) => event.preventDefault()}
-              onMouseEnter={() => setActiveIndex(index)}
-              onClick={() => setOpen(false)}
-            >
-              {tool.title} - {tool.description}
-            </Link>
-          )) : <div className={styles.noResults} role="status">未找到匹配工具，试试「PDF」或「图片」。</div>}
+          {loading ? <div className={styles.noResults} role="status">正在准备搜索…</div>
+            : matches.length ? matches.map((tool, index) => (
+              <Link
+                key={tool.href}
+                href={tool.href}
+                prefetch={false}
+                id={`${listId}-${index}`}
+                role="option"
+                aria-selected={activeIndex === index}
+                tabIndex={-1}
+                onMouseDown={(event) => event.preventDefault()}
+                onMouseEnter={() => setActiveIndex(index)}
+                onClick={() => setOpen(false)}
+              >
+                {tool.title} - {tool.description}
+              </Link>
+            )) : <div className={styles.noResults} role="status">未找到匹配工具，试试「PDF」或「图片」。</div>}
         </div>
       )}
     </div>
