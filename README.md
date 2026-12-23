@@ -36,6 +36,7 @@ npm run verify
 | 哪些功能已验证，和参考站有哪些差异 | [实现与验收基线](doc/betool-reference.md) |
 | 线上兼容性与 PDF 下载实测 | [线上兼容性验收](doc/online-compatibility.md) |
 | 国内外工具站有哪些可借鉴的设计 | [工具站对比](doc/tool-site-comparison.md) |
+| JSON 工具调研与改造依据 | [JSON 工具研究](doc/research-json-tool.md) |
 | 下一轮做什么，怎么验收 | [迭代清单](doc/betool-roadmap.md) |
 | 如何验证工具、浏览器和设备 | [验证矩阵](doc/verification-matrix.md) |
 | 学习内容如何校对和发布 | [学习内容编辑规范](doc/learning-editorial.md) |

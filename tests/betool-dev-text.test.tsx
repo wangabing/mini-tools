@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { describe, expect, it } from "vitest";
 import { DevTextTool } from "@/components/betool/devText/DevTextTool";
 import { calculateHash } from "@/components/betool/devText/code-tools";
+import { formatJson, jsonParseMessage, minifyJson, sortedJson } from "@/components/betool/devText/json-tools";
 import { convertBase } from "@/components/betool/devText/transform";
 
 function enter(label: string, value: string) {
@@ -13,6 +14,47 @@ function click(name: string) {
 }
 
 describe("developer and text tools", () => {
+  it("formats, sorts, and reports the location of invalid JSON", () => {
+    expect(formatJson('{"z":1,"a":[true,null]}')).toBe(`{
+  "z": 1,
+  "a": [
+    true,
+    null
+  ]
+}`);
+    expect(sortedJson('{"z":1,"a":{"y":2,"b":3}}')).toBe(`{
+  "a": {
+    "b": 3,
+    "y": 2
+  },
+  "z": 1
+}`);
+    expect(minifyJson('{"id":305667554401374209,"price":0.123456789012345678}'))
+      .toBe('{"id":305667554401374209,"price":0.123456789012345678}');
+    expect(jsonParseMessage('{\n  "name": }', new SyntaxError("Unexpected token } in JSON at position 11")))
+      .toContain("第 2 行第 10 列");
+  });
+
+  it("provides a JSON workspace with live validation, example, preview, and save actions", async () => {
+    render(<DevTextTool slug="json" />);
+    enter("代码", '{"z":1,"a":2}');
+    expect(screen.getByText("JSON 格式有效")).toBeInTheDocument();
+    click("校验/格式化");
+    await waitFor(() => expect(screen.getByLabelText("格式化结果")).toHaveValue(`{
+  "z": 1,
+  "a": 2
+}`));
+    click("排序键");
+    await waitFor(() => expect(screen.getByLabelText("代码")).toHaveValue(`{
+  "a": 2,
+  "z": 1
+}`));
+    click("示例");
+    expect(screen.getByLabelText<HTMLTextAreaElement>("代码").value).toContain('"小站工具"');
+    enter("代码", '{"bad":}');
+    expect(screen.getByRole("alert")).toHaveTextContent("第 1 行");
+  });
+
   it("generates the requested number and length of passwords from the chosen characters", () => {
     render(<DevTextTool slug="randompassword" />);
     enter("包含字符", "甲乙");

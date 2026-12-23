@@ -44,6 +44,7 @@ const requiredFiles = [
   "doc/verification-matrix.md",
   "doc/learning-editorial.md",
   "doc/decision-log.md",
+  "doc/research-json-tool.md",
 ];
 for (const file of requiredFiles) {
   if (!await exists(file)) failures.push(`缺少质量门禁要求的文件 ${file}`);

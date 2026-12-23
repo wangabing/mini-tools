@@ -22,22 +22,7 @@ async function formatCss(source: string) {
   return prettier.format(source, { parser: "css", plugins: [postcss] });
 }
 
-function unescapeJson(source: string) {
-  const value: unknown = JSON.parse(source.startsWith('"') && source.endsWith('"') ? source : '"' + source + '"');
-  if (typeof value !== "string") throw new Error("请输入 JSON 转义字符串");
-  return value;
-}
-
 export const codeTools: Record<string, { operations: Operation[]; inPlace?: boolean }> = {
-  json: {
-    inPlace: true,
-    operations: [
-      ["校验/格式化", (source) => JSON.stringify(JSON.parse(source), null, 2)],
-      ["压缩", (source) => JSON.stringify(JSON.parse(source))],
-      ["转义", (source) => JSON.stringify(source).slice(1, -1)],
-      ["去转义", unescapeJson],
-    ],
-  },
   unicode: {
     operations: [["unicode转中文", unicodeToText], ["中文转unicode", textToUnicode]],
   },

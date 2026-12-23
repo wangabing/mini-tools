@@ -51,10 +51,10 @@ export const BETOOL_CATEGORIES: BeToolCategory[] = [
         description: "MD5在线加密,长度包含32位、16位",
       },
       {
-        title: "Json在线转换",
+        title: "JSON格式化与校验",
         href: "/json/",
         icon: "json.png",
-        description: "提供实时编辑和预览JSON 数据，语法高亮、校验、格式化、转义，去转义、压缩等功能，可以提高阅读修改的效率和准确性",
+        description: "实时校验、格式化、压缩、排序 JSON，支持示例、复制和保存，数据只在当前设备处理",
       },
       {
         title: "正则测试工具",

@@ -4,6 +4,7 @@ import { useState, type ComponentType } from "react";
 import { CodeTransformer, HashCalculator, JwtDecoder, RegexTester, StructuredFormatter, codeTools } from "./code-tools";
 import { Action, Panel, TextField } from "./controls";
 import { AsciiArt, MarkdownEditor, RichTextEditor } from "./editor-tools";
+import { JsonTool } from "./JsonTool";
 import { httpStatusRows } from "./http-status";
 import { BaseConverter, PasswordGenerator, StorageConverter, TimestampConverter } from "./number-tools";
 import { TextDeduplication, TextDiff, TextReplacement, TextWorkflow, WordCount, WordFrequency } from "./text-tools";
@@ -32,6 +33,7 @@ function HttpStatusCodes() {
 }
 
 const views: Record<string, ComponentType> = {
+  json: JsonTool,
   randompassword: PasswordGenerator,
   timetran: TimestampConverter,
   MD5: () => <HashCalculator md5Only />,

@@ -8,7 +8,7 @@ const aliasesBySlug: Record<string, string[]> = {
   managepdf: ["PDF整理", "PDF提取页面", "PDF排序"],
   pdftoimage: ["PDF转JPG", "PDF转PNG"],
   imagetopdf: ["JPG转PDF", "PNG转PDF"],
-  json: ["JSON美化", "JSON格式化", "JSON压缩", "json format"],
+  json: ["JSON美化", "JSON格式化", "JSON校验", "JSON编辑器", "JSON排序", "JSON压缩", "json format"],
   imagecompress: ["压缩图片", "图片瘦身", "image compress"],
   urlencode: ["网址编码", "URL解码"],
   timetran: ["Unix时间", "Unix timestamp"],

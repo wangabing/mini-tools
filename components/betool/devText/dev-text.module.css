@@ -5,6 +5,46 @@
   gap: 12px;
 }
 
+.jsonToolbar {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.jsonToolbar .field {
+  min-width: 130px;
+}
+
+.jsonStatus {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  color: #26734d;
+  font-weight: 600;
+}
+
+.jsonStatus[data-invalid="true"] {
+  color: #b71534;
+}
+
+.jsonColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.jsonColumns textarea {
+  min-height: 300px;
+}
+
+.jsonHint {
+  margin: 0;
+  color: var(--muted, #576976);
+  font-size: 13px;
+}
+
 .row + .row,
 .stack > * + * {
   margin-top: 14px;
@@ -187,6 +227,10 @@
 
 @media (max-width: 740px) {
   .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .jsonColumns {
     grid-template-columns: minmax(0, 1fr);
   }
 }
