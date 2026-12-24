@@ -45,6 +45,7 @@ const requiredFiles = [
   "doc/learning-editorial.md",
   "doc/decision-log.md",
   "doc/research-json-tool.md",
+  "doc/near-term-plan.md",
 ];
 for (const file of requiredFiles) {
   if (!await exists(file)) failures.push(`缺少质量门禁要求的文件 ${file}`);

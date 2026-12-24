@@ -42,6 +42,7 @@ npm run verify
 | 学习内容如何校对和发布 | [学习内容编辑规范](doc/learning-editorial.md) |
 | 产品定位、架构和任务拆解 | [实施路线与架构](doc/implementation-plan.md) |
 | 关键结论、进度和下一步 | [项目决策记录](doc/decision-log.md) |
+| 未来 8 周执行计划 | [近期工作计划](doc/near-term-plan.md) |
 | 新增或调整工具 | [目录数据](src/data/betool.ts)、[工具路由](app/(betool-tools)/)、[工具组件](components/betool/) |
 | 修改站名、口号或标志 | [品牌配置](src/config/brand.ts)、[站点图标](app/icon.png) |
 | 发布、检查域名或回滚 | [部署与运维](doc/deployment.md) |
