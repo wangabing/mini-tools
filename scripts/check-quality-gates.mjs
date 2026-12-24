@@ -48,6 +48,7 @@ const requiredFiles = [
   "doc/near-term-plan.md",
   "doc/execution-plan.md",
   "doc/priority-tool-contract.md",
+  "handoff.md",
   "playwright.config.ts",
   "tests/browser-smoke.spec.ts",
 ];

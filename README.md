@@ -46,6 +46,7 @@ npm run verify
 | 关键结论、进度和下一步 | [项目决策记录](doc/decision-log.md) |
 | 未来 8 周执行计划 | [近期工作计划](doc/near-term-plan.md) |
 | 每次重启后的当前任务和验收证据 | [八周执行台账](doc/execution-plan.md) |
+| 退出前的交接记录 | [handoff.md](handoff.md) |
 | 8 个重点工具的统一验收合同 | [高频工具统一契约](doc/priority-tool-contract.md) |
 | 新增或调整工具 | [目录数据](src/data/betool.ts)、[工具路由](app/(betool-tools)/)、[工具组件](components/betool/) |
 | 修改站名、口号或标志 | [品牌配置](src/config/brand.ts)、[站点图标](app/icon.png) |
