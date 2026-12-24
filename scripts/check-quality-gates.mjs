@@ -46,6 +46,10 @@ const requiredFiles = [
   "doc/decision-log.md",
   "doc/research-json-tool.md",
   "doc/near-term-plan.md",
+  "doc/execution-plan.md",
+  "doc/priority-tool-contract.md",
+  "playwright.config.ts",
+  "tests/browser-smoke.spec.ts",
 ];
 for (const file of requiredFiles) {
   if (!await exists(file)) failures.push(`缺少质量门禁要求的文件 ${file}`);

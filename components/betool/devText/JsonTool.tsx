@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Action, Copy, Failure, Panel, SelectField, TextArea, saveText } from "./controls";
 import {
   escapeJsonString, formatJson, minifyJson, parseJson, sortedJson, unescapeJsonString,
+  findDuplicateJsonKeys,
   type JsonIndent,
 } from "./json-tools";
 import styles from "./dev-text.module.css";
@@ -34,8 +35,15 @@ export function JsonTool() {
       return { status: "JSON 格式需要修正", error: cause instanceof Error ? cause.message : "JSON 格式无效" };
     }
   }, [source]);
+  const duplicateKeys = useMemo(
+    () => validation.error ? [] : findDuplicateJsonKeys(source),
+    [source, validation.error],
+  );
   const status = operationStatus || validation.status;
   const displayedError = error || validation.error;
+  const duplicateMessage = duplicateKeys.length
+    ? `发现重复键：${duplicateKeys.map(({ path }) => path).join("、")}。后出现的值会覆盖先出现的值。`
+    : "";
 
   function updateSource(value: string) {
     setSource(value);
@@ -103,6 +111,7 @@ export function JsonTool() {
         <Action disabled={pending} onClick={() => run(unescapeJsonString)}>去转义</Action>
       </div>
       <Failure message={displayedError} />
+      {duplicateMessage && <p className={styles.jsonWarning}>{duplicateMessage}</p>}
       <p className={styles.jsonHint}>数据只在当前设备处理。格式化会保留数字、布尔值、数组和对象结构，排序键只调整对象键的顺序。</p>
     </Panel>
   );

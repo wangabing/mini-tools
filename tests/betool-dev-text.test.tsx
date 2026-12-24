@@ -2,7 +2,14 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { describe, expect, it } from "vitest";
 import { DevTextTool } from "@/components/betool/devText/DevTextTool";
 import { calculateHash } from "@/components/betool/devText/code-tools";
-import { formatJson, jsonParseMessage, minifyJson, sortedJson } from "@/components/betool/devText/json-tools";
+import {
+  findDuplicateJsonKeys,
+  formatJson,
+  jsonParseMessage,
+  minifyJson,
+  sortedJson,
+  unescapeJsonString,
+} from "@/components/betool/devText/json-tools";
 import { convertBase } from "@/components/betool/devText/transform";
 
 function enter(label: string, value: string) {
@@ -35,6 +42,36 @@ describe("developer and text tools", () => {
       .toContain("第 2 行第 10 列");
   });
 
+  it("detects repeated keys by decoded path without treating text values as keys", () => {
+    expect(findDuplicateJsonKeys('{"a":1,"a":2,"nested":{"x":1,"\\u0078":2},"text":"a a"}'))
+      .toEqual([
+        { key: "a", path: "$.a" },
+        { key: "x", path: "$.nested.x" },
+      ]);
+    expect(findDuplicateJsonKeys('{"items":[{"id":1,"id":2}]}'))
+      .toEqual([{ key: "id", path: "$.items[0].id" }]);
+    expect(findDuplicateJsonKeys('{"a":}')).toEqual([]);
+  });
+
+  it("rejects empty and invalid escape input with actionable Chinese messages", () => {
+    expect(() => minifyJson("   ")).toThrow("请输入 JSON 数据");
+    expect(() => unescapeJsonString("\\q")).toThrow("合法的 JSON 转义字符串");
+    expect(() => unescapeJsonString('"未闭合')).toThrow("合法的 JSON 转义字符串");
+  });
+
+  it("keeps large integer literals in deeply nested JSON", () => {
+    const source = JSON.stringify({
+      rows: Array.from({ length: 250 }, (_, index) => ({
+        id: `900719925474099${index % 10 + 3}`,
+        value: index,
+      })),
+      nested: { amount: 1e20 },
+    }).replace(/"id":"(\d+)"/g, '"id":$1').replace('"amount":100000000000000000000', '"amount":1e20');
+    const output = minifyJson(source);
+    expect(output).toContain('"id":9007199254740993');
+    expect(output).toContain('"amount":1e20');
+  });
+
   it("provides a JSON workspace with live validation, example, preview, and save actions", async () => {
     render(<DevTextTool slug="json" />);
     enter("代码", '{"z":1,"a":2}');
@@ -53,6 +90,16 @@ describe("developer and text tools", () => {
     expect(screen.getByLabelText<HTMLTextAreaElement>("代码").value).toContain('"小站工具"');
     enter("代码", '{"bad":}');
     expect(screen.getByRole("alert")).toHaveTextContent("第 1 行");
+  });
+
+  it("warns about duplicate JSON keys while keeping the result usable", async () => {
+    render(<DevTextTool slug="json" />);
+    enter("代码", '{"name":"first","name":"second"}');
+    expect(screen.getByText(/发现重复键/)).toHaveTextContent("$.name");
+    click("校验/格式化");
+    await waitFor(() => expect(screen.getByLabelText("格式化结果")).toHaveValue(`{
+  "name": "second"
+}`));
   });
 
   it("generates the requested number and length of passwords from the chosen characters", () => {

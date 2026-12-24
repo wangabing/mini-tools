@@ -40,6 +40,12 @@ jobs:
           GITHUB_PAGES: "true"
           NEXT_PUBLIC_SITE_URL: ${{ steps.pages.outputs.base_url }}
 
+      - name: Install Chromium for browser smoke tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser smoke tests
+        run: npm run test:browser
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
         with:

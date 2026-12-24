@@ -27,6 +27,8 @@ npm run build
 npm run verify
 ```
 
+浏览器冒烟测试需要先安装 Chromium。CI 会自动安装并执行 `npm run test:browser`，本地需要复现时运行 `npx playwright install chromium` 后再执行该命令。
+
 生产构建输出到 `out/`，可用普通静态文件服务器预览。部署流程和自定义域名配置见 [部署与运维](doc/deployment.md)。
 
 ## 维护入口
@@ -43,6 +45,8 @@ npm run verify
 | 产品定位、架构和任务拆解 | [实施路线与架构](doc/implementation-plan.md) |
 | 关键结论、进度和下一步 | [项目决策记录](doc/decision-log.md) |
 | 未来 8 周执行计划 | [近期工作计划](doc/near-term-plan.md) |
+| 每次重启后的当前任务和验收证据 | [八周执行台账](doc/execution-plan.md) |
+| 8 个重点工具的统一验收合同 | [高频工具统一契约](doc/priority-tool-contract.md) |
 | 新增或调整工具 | [目录数据](src/data/betool.ts)、[工具路由](app/(betool-tools)/)、[工具组件](components/betool/) |
 | 修改站名、口号或标志 | [品牌配置](src/config/brand.ts)、[站点图标](app/icon.png) |
 | 发布、检查域名或回滚 | [部署与运维](doc/deployment.md) |
