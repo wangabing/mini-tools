@@ -168,6 +168,7 @@ const algorithms = [
 ] as const;
 
 export async function calculateHash(value: string, algorithm: string, secret = "") {
+  if (!value) throw new Error("请输入要计算哈希的文本");
   if (algorithm === "MD5" || algorithm === "HMAC-MD5") {
     const { md5 } = await import("js-md5");
     return algorithm === "MD5" ? md5(value) : md5.hmac(secret, value);
@@ -197,12 +198,14 @@ export function HashCalculator({ md5Only = false }: { md5Only?: boolean }) {
   const short = result.slice(8, 24);
   return (
     <Panel>
+      <p>计算仅在当前浏览器完成，不会上传输入。</p>
       <TextArea label="请输入要计算哈希的文本" value={source} change={setSource} readOnly={pending} />
       {!md5Only && <div className={styles.row}>
         <SelectField label="哈希算法" value={algorithm} options={algorithms} change={setAlgorithm} />
         {algorithm.startsWith("HMAC-") && <TextField label="密钥" type="password" value={secret} change={setSecret} />}
       </div>}
       <div className={styles.row}>
+        <Action onClick={() => { setSource("hello"); setResult(""); setError(""); }}>示例</Action>
         <Action variant="primary" disabled={pending} onClick={async () => {
           setPending(true);
           setError("");

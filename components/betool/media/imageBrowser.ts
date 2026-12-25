@@ -1,5 +1,36 @@
 import { canvasBlob, canvasContext, createCanvas, drawImageFile } from "./mediaBrowser";
 
+const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
+
+export const IMAGE_COMPRESSION_LIMITS = {
+  maxFiles: 30,
+  maxFileBytes: 25 * 1024 * 1024,
+  maxTotalBytes: 100 * 1024 * 1024,
+} as const;
+
+function imageType(file: File) {
+  const type = file.type || (/\.png$/i.test(file.name) ? "image/png" : /\.webp$/i.test(file.name) ? "image/webp" : /\.(?:jpg|jpeg)$/i.test(file.name) ? "image/jpeg" : "");
+  return IMAGE_TYPES.includes(type as typeof IMAGE_TYPES[number]) ? type as typeof IMAGE_TYPES[number] : undefined;
+}
+
+export function validateImageCompressionFiles(files: File[]) {
+  if (files.length > IMAGE_COMPRESSION_LIMITS.maxFiles) {
+    throw new Error(`最多选择 ${IMAGE_COMPRESSION_LIMITS.maxFiles} 张图片。`);
+  }
+  const oversized = files.find((file) => file.size > IMAGE_COMPRESSION_LIMITS.maxFileBytes);
+  if (oversized) {
+    throw new Error(`「${oversized.name}」超过 25 MB，请选择较小的图片。`);
+  }
+  const totalBytes = files.reduce((total, file) => total + file.size, 0);
+  if (totalBytes > IMAGE_COMPRESSION_LIMITS.maxTotalBytes) {
+    throw new Error("所选图片总大小超过 100 MB，请减少文件或选择较小的图片。");
+  }
+  const unsupported = files.find((file) => !imageType(file));
+  if (unsupported) {
+    throw new Error(`${unsupported.name} 不是 JPG、PNG 或 WebP 图片。`);
+  }
+}
+
 export function canvasPoint(canvas: HTMLCanvasElement, clientX: number, clientY: number) {
   const bounds = canvas.getBoundingClientRect();
   return {
@@ -43,9 +74,11 @@ export function splitCanvas(source: HTMLCanvasElement, rows: number, columns: nu
 }
 
 export async function compressImage(file: File, quality: number) {
-  const type = file.type || (/\.png$/i.test(file.name) ? "image/png" : /\.webp$/i.test(file.name) ? "image/webp" : "image/jpeg");
-  if (!["image/png", "image/jpeg", "image/webp"].includes(type)) throw new Error(`${file.name} 不是 JPG、PNG 或 WebP 图片。`);
-  const canvas = await drawImageFile(file);
+  const type = imageType(file);
+  if (!type) throw new Error(`${file.name} 不是 JPG、PNG 或 WebP 图片。`);
+  let canvas: HTMLCanvasElement;
+  try { canvas = await drawImageFile(file); }
+  catch (error) { throw new Error(`无法读取「${file.name}」，请确认图片未损坏。`, { cause: error }); }
   if (type === "image/png" && quality < 1) {
     const ctx = canvasContext(canvas);
     const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);

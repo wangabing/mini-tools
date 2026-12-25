@@ -96,7 +96,10 @@ function UnitFields({ name, groups }: {
 }
 
 function UnitConverter() {
-  return <Suspense fallback={null}><UnitTabs /></Suspense>;
+  return <Suspense fallback={null}>
+    <p>换算仅在当前浏览器完成，不会上传输入。</p>
+    <UnitTabs />
+  </Suspense>;
 }
 
 function MorseTool() {

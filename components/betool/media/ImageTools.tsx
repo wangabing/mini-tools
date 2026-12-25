@@ -4,8 +4,8 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { CanvasPreview } from "./CanvasPreview";
 import { FilePicker, MediaResult, NumberField } from "./MediaControls";
-import { analyzeImage, canvasPoint, colorFormats, compressImage, drawTextLines, splitCanvas } from "./imageBrowser";
-import { basename, canvasBlob, canvasContext, createCanvas, downloadBlob, downloadZip, drawImageFile, formatFileSize } from "./mediaBrowser";
+import { analyzeImage, canvasPoint, colorFormats, compressImage, drawTextLines, IMAGE_COMPRESSION_LIMITS, splitCanvas, validateImageCompressionFiles } from "./imageBrowser";
+import { basename, canvasBlob, canvasContext, createCanvas, downloadBlob, downloadZip, drawImageFile, formatFileSize, messageFor } from "./mediaBrowser";
 import { useMediaTask } from "./useMediaTask";
 import styles from "./media.module.css";
 
@@ -164,6 +164,7 @@ export function ImageCompressionTool() {
   const [compressed, setCompressed] = useState<Blob[]>([]);
   const [comparison, setComparison] = useState<{ name: string; original: string; result: string }>();
   const task = useMediaTask();
+  const totalSize = files.reduce((total, file) => total + file.size, 0);
 
   useEffect(() => () => {
     if (comparison) {
@@ -175,6 +176,10 @@ export function ImageCompressionTool() {
   return (
     <div className={styles.panel}>
       <fieldset className={styles.fieldset} disabled={task.busy}>
+        <div className={styles.notice}>
+          <p>图片仅在当前浏览器处理，不会上传。</p>
+          <p>支持 JPG、PNG 和 WebP。最多选择 {IMAGE_COMPRESSION_LIMITS.maxFiles} 张，单个文件不超过 25 MB，总大小不超过 100 MB。</p>
+        </div>
         <div className={styles.actions}>
           <FilePicker label="选择图片" accept="image/jpeg,image/png,image/webp" multiple disabled={task.busy}
             onFiles={(selected) => {
@@ -182,25 +187,29 @@ export function ImageCompressionTool() {
               setCompressed([]);
               setComparison(undefined);
               task.setError("");
-              if (selected.length > 30 || selected.some((file) => file.size > 25 * 1024 * 1024)) {
-                task.setError("最多选择 30 张图片，单个文件最大 25 MB。");
-              } else setFiles(selected);
+              task.setMessage("");
+              try { validateImageCompressionFiles(selected); }
+              catch (failure) { task.setError(messageFor(failure)); return; }
+              setFiles(selected);
             }} />
         </div>
-        {files.length > 0 && <ul className={styles.queue}>{files.map((file, index) => (
-          <li key={`${file.name}-${index}`}>
-            <div className={styles.filename}>{file.name} <small>{formatFileSize(file.size)}</small>
-              {compressed[index] && <small> → {formatFileSize(compressed[index].size)} · 节省 {((1 - compressed[index].size / file.size) * 100).toFixed(1)}%</small>}</div>
-            {compressed[index] && <div className={styles.iconButtons}>
-              <button type="button" aria-label={`对照 ${file.name}`} onClick={() => setComparison({
-                name: file.name,
-                original: URL.createObjectURL(file),
-                result: URL.createObjectURL(compressed[index]),
-              })}>对照</button>
-              <button type="button" onClick={() => downloadBlob(compressed[index], `compressed-${file.name}`)}>下载</button>
-            </div>}
-          </li>
-        ))}</ul>}
+        {files.length > 0 && <>
+          <p className={styles.queueSummary}>共 {files.length} 张图片，合计 {formatFileSize(totalSize)}</p>
+          <ul className={styles.queue}>{files.map((file, index) => (
+            <li key={`${file.name}-${index}`}>
+              <div className={styles.filename}>{file.name} <small>{formatFileSize(file.size)}</small>
+                {compressed[index] && <small> → {formatFileSize(compressed[index].size)} · 节省 {((1 - compressed[index].size / file.size) * 100).toFixed(1)}%</small>}</div>
+              {compressed[index] && <div className={styles.iconButtons}>
+                <button type="button" aria-label={`对照 ${file.name}`} onClick={() => setComparison({
+                  name: file.name,
+                  original: URL.createObjectURL(file),
+                  result: URL.createObjectURL(compressed[index]),
+                })}>对照</button>
+                <button type="button" onClick={() => downloadBlob(compressed[index], `compressed-${file.name}`)}>下载</button>
+              </div>}
+            </li>
+          ))}</ul>
+        </>}
         <label className={styles.slider}>压缩质量<input type="range" min="5" max="100" value={quality} onChange={(event) => setQuality(event.target.valueAsNumber)} /><output>{quality}%</output></label>
         <div className={styles.actions}>
           <button type="button" disabled={!files.length} data-variant="primary" onClick={() => void task.run(async () => {
@@ -208,6 +217,7 @@ export function ImageCompressionTool() {
             for (const file of files) outputs.push(await compressImage(file, quality / 100));
             setCompressed(outputs);
             setComparison(undefined);
+            task.setMessage(`已压缩 ${outputs.length} 张图片，可下载单张文件${outputs.length > 1 ? "或 ZIP" : ""}。`);
           })}>压缩图片</button>
           {compressed.length > 1 && <button type="button" onClick={() => void task.run(() => downloadZip(compressed.map((data, index) => ({ name: `${index + 1}-${files[index].name}`, data })), "compressed-images.zip"))}>下载 ZIP</button>}
         </div>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { FilePicker, MediaResult, NumberField } from "./MediaControls";
 import { canvasBlob, canvasContext, createCanvas, downloadBlob, drawImageFile } from "./mediaBrowser";
+import { QR_EXAMPLE, validateQrContent } from "./qrBrowser";
 import { useMediaTask } from "./useMediaTask";
 import { CanvasPreview } from "./CanvasPreview";
 import styles from "./media.module.css";
@@ -23,9 +24,10 @@ export function QrTool() {
       event.preventDefault();
       setCanvas(undefined);
       void task.run(async () => {
+        const payload = validateQrContent(content);
         const { default: QRCode } = await import("qrcode");
         const output = createCanvas(size, size);
-        await QRCode.toCanvas(output, content, { width: size, margin, errorCorrectionLevel: level, color: { dark: foreground, light: background } });
+        await QRCode.toCanvas(output, payload, { width: size, margin, errorCorrectionLevel: level, color: { dark: foreground, light: background } });
         if (logo) {
           const image = await drawImageFile(logo);
           const logoSize = output.width * 0.18;
@@ -36,10 +38,15 @@ export function QrTool() {
           context.drawImage(image, (output.width - image.width * scale) / 2, (output.height - image.height * scale) / 2, image.width * scale, image.height * scale);
         }
         setCanvas(output);
+        task.setMessage("二维码已生成，可下载 PNG。");
       });
     }}>
       <fieldset className={styles.fieldset} disabled={task.busy}>
-        <label className={styles.field}>内容<textarea required placeholder="请输入文本内容" value={content} onChange={(event) => setContent(event.target.value)} /></label>
+        <div className={styles.notice}>
+          <p>内容仅在当前浏览器处理，不会上传。</p>
+          <p>支持文本、网址和联系方式，生成结果为 PNG 图片。</p>
+        </div>
+        <label className={styles.field}>内容<textarea placeholder="例如：https://example.com/小站工具" value={content} onChange={(event) => setContent(event.target.value)} /></label>
         <div className={styles.fields}>
           <NumberField label="尺寸（px）" min={100} max={2000} value={size} onChange={setSize} />
           <label className={styles.field}>纠错级别<select value={level} onChange={(event) => setLevel(event.currentTarget.value as typeof level)}>
@@ -50,16 +57,25 @@ export function QrTool() {
           <label className={styles.field}>背景色<input type="color" value={background} onChange={(event) => setBackground(event.target.value)} /></label>
         </div>
         <div className={styles.actions}>
+          <button type="button" onClick={() => {
+            setContent(QR_EXAMPLE);
+            setCanvas(undefined);
+            task.setError("");
+            task.setMessage("示例已载入。");
+          }}>示例</button>
           <FilePicker label="添加 Logo" accept="image/*" disabled={task.busy} onFiles={([file]) => setLogo(file)} />
           {logo && <button type="button" onClick={() => setLogo(undefined)}>移除 Logo</button>}
           <button type="submit" data-variant="primary">生成二维码</button>
         </div>
         {canvas && <div className={styles.result}>
           <CanvasPreview source={canvas} label="生成的二维码" />
-          <button type="button" onClick={() => void task.run(async () => downloadBlob(await canvasBlob(canvas), "qrcode.png"))}>下载二维码</button>
+          <button type="button" onClick={() => void task.run(async () => {
+            await downloadBlob(await canvasBlob(canvas), "qrcode.png");
+            task.setMessage("二维码已下载，文件名为 qrcode.png。");
+          })}>下载二维码</button>
         </div>}
       </fieldset>
-      <MediaResult {...task} />
+      <MediaResult {...task} busyText="正在生成二维码…" />
     </form>
   );
 }

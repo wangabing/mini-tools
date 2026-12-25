@@ -2,9 +2,10 @@
 
 import { PDFDocument, StandardFonts, degrees } from "pdf-lib";
 import { describe, expect, it } from "vitest";
-import { colorFormats } from "@/components/betool/media/imageBrowser";
+import { colorFormats, IMAGE_COMPRESSION_LIMITS, validateImageCompressionFiles } from "@/components/betool/media/imageBrowser";
 import { messageFor } from "@/components/betool/media/mediaBrowser";
-import { exportPdfPages, mergePdfs, openPdf } from "@/components/betool/media/pdfBrowser";
+import { exportPdfPages, mergePdfs, openPdf, PDF_MERGE_LIMITS, validateMergeFiles } from "@/components/betool/media/pdfBrowser";
+import { QR_EXAMPLE, validateQrContent } from "@/components/betool/media/qrBrowser";
 
 async function pdfFixture(name: string, widths: number[]) {
   const document = await PDFDocument.create();
@@ -17,6 +18,21 @@ async function pdfFixture(name: string, widths: number[]) {
 }
 
 describe("PDF export", () => {
+  it("enforces PDF merge count and size limits before processing", () => {
+    const file = (name: string, size: number) => ({ name, size } as File);
+
+    expect(() => validateMergeFiles(Array.from({ length: PDF_MERGE_LIMITS.maxFiles + 1 }, (_, index) => file(`${index}.pdf`, 1))))
+      .toThrow("最多选择 20 份 PDF 文件");
+    expect(() => validateMergeFiles([file("large.pdf", PDF_MERGE_LIMITS.maxFileBytes + 1)]))
+      .toThrow("「large.pdf」超过 50 MB");
+    expect(() => validateMergeFiles([
+      file("first.pdf", PDF_MERGE_LIMITS.maxFileBytes),
+      file("second.pdf", PDF_MERGE_LIMITS.maxFileBytes),
+      file("third.pdf", 1),
+    ]))
+      .toThrow("所选 PDF 总大小超过 100 MB");
+  });
+
   it("preserves a named file error and recognizes PDF.js password failures", () => {
     const malformed = new Error("无法读取「encrypted.pdf」");
     const secured = new Error("「encrypted.pdf」带有密码保护，请解锁后重试。");
@@ -70,5 +86,32 @@ describe("image color sampling", () => {
   it("reports exact RGB and hexadecimal channels with the corresponding HSL conversion", () => {
     expect(colorFormats(255, 128, 0)).toEqual({ HEX: "#ff8000", RGB: "rgb(255, 128, 0)", HSL: "hsl(30, 100%, 50%)" });
     expect(colorFormats(128, 128, 128).HSL).toBe("hsl(0, 0%, 50%)");
+  });
+});
+
+describe("image compression input", () => {
+  it("enforces image count, size, total size and format limits", () => {
+    const file = (name: string, size: number, type = "image/png") => ({ name, size, type } as File);
+
+    expect(() => validateImageCompressionFiles(Array.from({ length: IMAGE_COMPRESSION_LIMITS.maxFiles + 1 }, (_, index) => file(`${index}.png`, 1))))
+      .toThrow("最多选择 30 张图片");
+    expect(() => validateImageCompressionFiles([file("large.png", IMAGE_COMPRESSION_LIMITS.maxFileBytes + 1)]))
+      .toThrow("「large.png」超过 25 MB");
+    expect(() => validateImageCompressionFiles([
+      file("first.png", IMAGE_COMPRESSION_LIMITS.maxFileBytes),
+      file("second.png", IMAGE_COMPRESSION_LIMITS.maxFileBytes),
+      file("third.png", IMAGE_COMPRESSION_LIMITS.maxFileBytes),
+      file("fourth.png", IMAGE_COMPRESSION_LIMITS.maxFileBytes),
+      file("fifth.png", 1),
+    ])).toThrow("所选图片总大小超过 100 MB");
+    expect(() => validateImageCompressionFiles([file("animation.gif", 1, "image/gif")]))
+      .toThrow("animation.gif 不是 JPG、PNG 或 WebP 图片");
+  });
+});
+
+describe("QR code input", () => {
+  it("rejects empty content and preserves a valid payload", () => {
+    expect(() => validateQrContent("   ")).toThrow("请输入要生成二维码的内容。");
+    expect(validateQrContent(QR_EXAMPLE)).toBe(QR_EXAMPLE);
   });
 });

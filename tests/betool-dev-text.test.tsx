@@ -217,6 +217,12 @@ describe("developer and text tools", () => {
     await waitFor(() => expect(screen.getByLabelText("哈希结果")).toHaveValue("900150983cd24fb0d6963f7d28e17f72"));
   });
 
+  it("rejects empty hash input with a Chinese message", async () => {
+    render(<DevTextTool slug="hashcalculator" />);
+    click("计算哈希");
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("请输入要计算哈希的文本"));
+  });
+
   it("formats XML and preserves its meaningful text on compression", async () => {
     render(<DevTextTool slug="xmlformat" />);
     enter("请输入要格式化的XML文本", "<a><b>Hello world</b></a>");

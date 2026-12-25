@@ -14,6 +14,10 @@ const toolContent = {
   uuid: { title: "UUID生成器", description: "在浏览器本地生成 1 到 100 个 UUID，不上传生成结果。" },
 };
 
+const URL_EXAMPLE = "https://例子.cn/搜索?q=中文";
+const BASE64_EXAMPLE = "你好，工具站";
+const BASE64_ENCODED_EXAMPLE = "5L2g5aW977yM5bel5YW356uZ";
+
 function CopyButton({ value, label = "复制", primary = false }: {
   value: string;
   label?: string;
@@ -76,6 +80,11 @@ function UrlCodec() {
         spellCheck={false}
       />
       <div className={styles.actions}>
+        <button type="button" onClick={() => {
+          setInput(URL_EXAMPLE);
+          setResult("");
+          setError("");
+        }}>示例</button>
         <button type="button" data-variant="primary" onClick={() => transform(encodeUrl)}>UrlEncode编码</button>
         <button type="button" data-variant="primary" onClick={() => transform(decodeUrl)}>UrlDecode解码</button>
         <CopyButton key={result} value={result} label="复制结果" primary />
@@ -117,6 +126,11 @@ function Base64Field({ decode = false }: { decode?: boolean }) {
           setError("");
         }} spellCheck={false} />
       <div className={styles.actions}>
+        <button type="button" onClick={() => {
+          setInput(decode ? BASE64_ENCODED_EXAMPLE : BASE64_EXAMPLE);
+          setResult("");
+          setError("");
+        }}>示例</button>
         <button type="button" data-variant="primary" onClick={transform}>{verb}</button>
       </div>
       <div className={styles.base64Result}>

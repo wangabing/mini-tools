@@ -49,12 +49,11 @@ const descriptions: Partial<Record<string, string>> = {
 export function MediaTool({ slug, basePath = "" }: { slug: string; basePath?: string }) {
   const entry = BETOOL_CATEGORIES.flatMap((category) => category.tools).find((tool) => tool.href === `/${slug}/`);
   if (!entry) return null;
-  return <main className={styles.workbench}>
-    <h1>{entry.title}</h1>
+  return <>
     <ToolPanel slug={slug} basePath={basePath} key={slug} />
     <section className={styles.description} aria-labelledby="media-tool-description">
       <h2 id="media-tool-description">描述</h2>
       <p>{descriptions[slug] ?? entry.description}</p>
     </section>
-  </main>;
+  </>;
 }

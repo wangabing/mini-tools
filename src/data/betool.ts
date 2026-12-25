@@ -150,7 +150,7 @@ export const BETOOL_CATEGORIES: BeToolCategory[] = [
         title: "二维码生成",
         href: "/qrcode/",
         icon: "qrcode.png",
-        description: "在线生成带logo、透明、艺术的二维码",
+        description: "生成可下载的二维码，支持尺寸、纠错级别、颜色和 Logo",
       },
       {
         title: "二合一收款码",

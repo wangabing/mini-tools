@@ -1,6 +1,26 @@
 import { canvasBlob, createCanvas, drawImageFile } from "./mediaBrowser";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 
+export const PDF_MERGE_LIMITS = {
+  maxFiles: 20,
+  maxFileBytes: 50 * 1024 * 1024,
+  maxTotalBytes: 100 * 1024 * 1024,
+} as const;
+
+export function validateMergeFiles(files: File[]) {
+  if (files.length > PDF_MERGE_LIMITS.maxFiles) {
+    throw new Error(`最多选择 ${PDF_MERGE_LIMITS.maxFiles} 份 PDF 文件。`);
+  }
+  const oversized = files.find((file) => file.size > PDF_MERGE_LIMITS.maxFileBytes);
+  if (oversized) {
+    throw new Error(`「${oversized.name}」超过 50 MB，请选择较小的 PDF 文件。`);
+  }
+  const totalBytes = files.reduce((total, file) => total + file.size, 0);
+  if (totalBytes > PDF_MERGE_LIMITS.maxTotalBytes) {
+    throw new Error("所选 PDF 总大小超过 100 MB，请减少文件或选择较小的文件。");
+  }
+}
+
 export async function openPdf(file: File) {
   const { PDFDocument } = await import("pdf-lib");
   try {
