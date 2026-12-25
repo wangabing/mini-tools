@@ -45,6 +45,9 @@ jobs:
 
       - name: Run browser smoke tests
         run: npm run test:browser
+        env:
+          # Playwright starts its own root-mounted Next.js development server.
+          GITHUB_PAGES: "false"
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
