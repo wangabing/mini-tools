@@ -73,25 +73,38 @@ export function splitCanvas(source: HTMLCanvasElement, rows: number, columns: nu
   return tiles;
 }
 
-export async function compressImage(file: File, quality: number) {
-  const type = imageType(file);
-  if (!type) throw new Error(`${file.name} 不是 JPG、PNG 或 WebP 图片。`);
-  let canvas: HTMLCanvasElement;
-  try { canvas = await drawImageFile(file); }
-  catch (error) { throw new Error(`无法读取「${file.name}」，请确认图片未损坏。`, { cause: error }); }
-  if (type === "image/png" && quality < 1) {
-    const ctx = canvasContext(canvas);
-    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const level = 1 + Math.round((1 - quality) * 43);
+async function quantizePng(canvas: HTMLCanvasElement, quality: number, signal?: AbortSignal) {
+  const ctx = canvasContext(canvas);
+  const level = 1 + Math.round((1 - quality) * 43);
+  // Read at most about 4 MiB of RGBA pixels per strip.
+  const rows = Math.max(1, Math.floor(1024 * 1024 / canvas.width));
+  for (let y = 0; y < canvas.height; y += rows) {
+    if (y > 0) await new Promise((resolve) => setTimeout(resolve, 0));
+    signal?.throwIfAborted();
+    const pixels = ctx.getImageData(0, y, canvas.width, Math.min(rows, canvas.height - y));
     for (let index = 0; index < pixels.data.length; index += 4) {
       for (let channel = 0; channel < 3; channel++) {
         pixels.data[index + channel] = Math.round(pixels.data[index + channel] / level) * level;
       }
     }
-    ctx.putImageData(pixels, 0, 0);
+    ctx.putImageData(pixels, 0, y);
   }
-  const compressed = await canvasBlob(canvas, type, quality);
-  return compressed.type === type && compressed.size < file.size ? compressed : file;
+}
+
+export async function compressImage(file: File, quality: number, signal?: AbortSignal) {
+  const type = imageType(file);
+  if (!type) throw new Error(`${file.name} 不是 JPG、PNG 或 WebP 图片。`);
+  let canvas: HTMLCanvasElement;
+  try { canvas = await drawImageFile(file); }
+  catch (error) { throw new Error(`无法读取「${file.name}」，请确认图片未损坏。`, { cause: error }); }
+  try {
+    signal?.throwIfAborted();
+    if (type === "image/png" && quality < 1) await quantizePng(canvas, quality, signal);
+    const compressed = await canvasBlob(canvas, type, quality);
+    return compressed.type === type && compressed.size < file.size ? compressed : file;
+  } finally {
+    canvas.width = canvas.height = 0;
+  }
 }
 
 export async function analyzeImage(source: HTMLCanvasElement, quality: number, gain: number) {

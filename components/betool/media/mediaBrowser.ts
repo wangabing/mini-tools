@@ -1,3 +1,16 @@
+export type MediaTask = {
+  signal: AbortSignal;
+  report: (text: string) => void;
+};
+
+export async function startFile(task: MediaTask, action: string, files: File[], index: number) {
+  task.signal.throwIfAborted();
+  task.report(`${action}（${index + 1}/${files.length}）· ${files[index].name}`);
+  // Give the browser a turn to handle a pending cancel click between files.
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  task.signal.throwIfAborted();
+}
+
 export function createCanvas(width: number, height: number) {
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(width));
@@ -49,11 +62,16 @@ export function downloadBlob(blob: Blob, name: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
-export async function downloadZip(files: { name: string; data: Blob | Uint8Array }[], name: string) {
+export async function downloadZip(files: { name: string; data: Blob | Uint8Array }[], name: string, task?: MediaTask) {
+  task?.report("正在准备 ZIP，打包期间无法取消。");
   const { default: JSZip } = await import("jszip");
   const zip = new JSZip();
   for (const file of files) zip.file(file.name, file.data);
-  downloadBlob(await zip.generateAsync({ type: "blob" }), name);
+  const blob = await zip.generateAsync({ type: "blob" }, ({ percent }) => {
+    task?.report(`正在打包 ZIP（${Math.floor(percent)}%），打包期间无法取消。`);
+  });
+  task?.signal.throwIfAborted();
+  downloadBlob(blob, name);
 }
 
 export function messageFor(error: unknown) {

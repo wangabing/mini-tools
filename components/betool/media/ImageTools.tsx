@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { CanvasPreview } from "./CanvasPreview";
 import { FilePicker, MediaResult, NumberField } from "./MediaControls";
 import { analyzeImage, canvasPoint, colorFormats, compressImage, drawTextLines, IMAGE_COMPRESSION_LIMITS, splitCanvas, validateImageCompressionFiles } from "./imageBrowser";
-import { basename, canvasBlob, canvasContext, createCanvas, downloadBlob, downloadZip, drawImageFile, formatFileSize, messageFor } from "./mediaBrowser";
+import { basename, canvasBlob, canvasContext, createCanvas, downloadBlob, downloadZip, drawImageFile, formatFileSize, messageFor, startFile } from "./mediaBrowser";
 import { useMediaTask } from "./useMediaTask";
 import styles from "./media.module.css";
 
@@ -166,6 +166,27 @@ export function ImageCompressionTool() {
   const task = useMediaTask();
   const totalSize = files.reduce((total, file) => total + file.size, 0);
 
+  function clearResults() {
+    setCompressed([]);
+    setComparison(undefined);
+    task.setError("");
+    task.setMessage("");
+  }
+
+  function compress() {
+    clearResults();
+    void task.run(async (context) => {
+      const outputs: Blob[] = [];
+      for (const [index, file] of files.entries()) {
+        await startFile(context, "正在压缩图片", files, index);
+        outputs.push(await compressImage(file, quality / 100, context.signal));
+        context.signal.throwIfAborted();
+      }
+      setCompressed(outputs);
+      task.setMessage(`已压缩 ${outputs.length} 张图片，可下载单张文件${outputs.length > 1 ? "或 ZIP" : ""}。`);
+    }, "已取消压缩，保留所选图片和质量设置，可重新压缩。");
+  }
+
   useEffect(() => () => {
     if (comparison) {
       URL.revokeObjectURL(comparison.original);
@@ -179,15 +200,13 @@ export function ImageCompressionTool() {
         <div className={styles.notice}>
           <p>图片仅在当前浏览器处理，不会上传。</p>
           <p>支持 JPG、PNG 和 WebP。最多选择 {IMAGE_COMPRESSION_LIMITS.maxFiles} 张，单个文件不超过 25 MB，总大小不超过 100 MB。</p>
+          <p>取消后会在当前步骤结束时停止。ZIP 打包期间无法取消。</p>
         </div>
         <div className={styles.actions}>
           <FilePicker label="选择图片" accept="image/jpeg,image/png,image/webp" multiple disabled={task.busy}
             onFiles={(selected) => {
               setFiles([]);
-              setCompressed([]);
-              setComparison(undefined);
-              task.setError("");
-              task.setMessage("");
+              clearResults();
               try { validateImageCompressionFiles(selected); }
               catch (failure) { task.setError(messageFor(failure)); return; }
               setFiles(selected);
@@ -210,18 +229,20 @@ export function ImageCompressionTool() {
             </li>
           ))}</ul>
         </>}
-        <label className={styles.slider}>压缩质量<input type="range" min="5" max="100" value={quality} onChange={(event) => setQuality(event.target.valueAsNumber)} /><output>{quality}%</output></label>
+        <label className={styles.slider}>压缩质量<input type="range" min="5" max="100" value={quality} onChange={(event) => {
+          setQuality(event.target.valueAsNumber);
+          clearResults();
+        }} /><output>{quality}%</output></label>
         <div className={styles.actions}>
-          <button type="button" disabled={!files.length} data-variant="primary" onClick={() => void task.run(async () => {
-            const outputs = [];
-            for (const file of files) outputs.push(await compressImage(file, quality / 100));
-            setCompressed(outputs);
-            setComparison(undefined);
-            task.setMessage(`已压缩 ${outputs.length} 张图片，可下载单张文件${outputs.length > 1 ? "或 ZIP" : ""}。`);
-          })}>压缩图片</button>
-          {compressed.length > 1 && <button type="button" onClick={() => void task.run(() => downloadZip(compressed.map((data, index) => ({ name: `${index + 1}-${files[index].name}`, data })), "compressed-images.zip"))}>下载 ZIP</button>}
+          <button type="button" disabled={!files.length} data-variant="primary" onClick={compress}>压缩图片</button>
+          {compressed.length > 1 && <button type="button" onClick={() => void task.run(async (context) => {
+            const entries = compressed.map((data, index) => ({ name: `${index + 1}-${files[index].name}`, data }));
+            await downloadZip(entries, "compressed-images.zip", context);
+            task.setMessage("已生成 compressed-images.zip，下载已开始。");
+          })}>下载 ZIP</button>}
         </div>
       </fieldset>
+      <MediaResult {...task} />
       {comparison && <section aria-label={`${comparison.name} 压缩对照`} className={styles.comparison}>
         {([["原图", comparison.original], ["压缩结果", comparison.result]] as const).map(([label, url]) => (
           <figure key={label}>
@@ -230,7 +251,6 @@ export function ImageCompressionTool() {
           </figure>
         ))}
       </section>}
-      <MediaResult {...task} />
     </div>
   );
 }

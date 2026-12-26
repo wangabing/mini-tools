@@ -244,6 +244,24 @@
 .error,
 .status {
   margin: 12px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #f3f6f9;
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin-block: 12px;
+}
+
+.progress p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .error {

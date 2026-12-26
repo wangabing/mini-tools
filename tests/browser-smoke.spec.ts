@@ -120,6 +120,31 @@ test.describe("PDF 合并浏览器流程", () => {
     await expect(page.getByText("共 2 份文件，3 页")).toBeVisible();
     await expect(page.getByRole("button", { name: "合并并下载" })).toBeEnabled();
 
+    // Hold the next local file read until the cancel click has been handled.
+    await page.evaluate(() => {
+      const read = File.prototype.arrayBuffer;
+      File.prototype.arrayBuffer = async function () {
+        File.prototype.arrayBuffer = read;
+        document.dispatchEvent(new Event("pdf-held"));
+        await new Promise((resolve) => window.addEventListener("resume-pdf", resolve, { once: true }));
+        return read.call(this);
+      };
+    });
+    const downloads: string[] = [];
+    page.on("download", (download) => downloads.push(download.suggestedFilename()));
+    const held = page.evaluate(() => new Promise<void>((resolve) => {
+      document.addEventListener("pdf-held", () => resolve(), { once: true });
+    }));
+    await page.getByRole("button", { name: "合并并下载" }).click();
+    await held;
+    await expect(page.getByRole("status")).toContainText("正在合并 PDF（1/2）· first.pdf");
+    await expect(picker).toBeDisabled();
+    await page.getByRole("button", { name: "取消处理" }).click();
+    await expect(page.getByRole("status")).toContainText("正在取消");
+    await page.evaluate(() => window.dispatchEvent(new Event("resume-pdf")));
+    await expect(page.getByRole("status")).toContainText("已取消合并");
+    expect(downloads).toEqual([]);
+
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: "合并并下载" }).click();
     const download = await downloadPromise;
@@ -129,6 +154,7 @@ test.describe("PDF 合并浏览器流程", () => {
     const result = await PDFDocument.load(await readFile(downloadPath));
     expect(result.getPageCount()).toBe(3);
     expect(result.getPages().map((page) => page.getWidth())).toEqual([180, 210, 300]);
+    expect(downloads).toEqual(["merged.pdf"]);
     await expect(page.getByRole("status")).toContainText("已生成 merged.pdf，下载已开始。");
   });
 });
@@ -151,11 +177,32 @@ test.describe("图片压缩浏览器流程", () => {
       { name: "first.png", mimeType: "image/png", buffer: tinyPng },
       { name: "second.png", mimeType: "image/png", buffer: tinyPng },
     ]);
+    await page.evaluate(() => {
+      const encode = HTMLCanvasElement.prototype.toBlob;
+      HTMLCanvasElement.prototype.toBlob = function (...args) {
+        HTMLCanvasElement.prototype.toBlob = encode;
+        document.dispatchEvent(new Event("image-held"));
+        window.addEventListener("resume-image", () => encode.apply(this, args), { once: true });
+      };
+    });
+    const held = page.evaluate(() => new Promise<void>((resolve) => {
+      document.addEventListener("image-held", () => resolve(), { once: true });
+    }));
+    await page.getByRole("button", { name: "压缩图片" }).click();
+    await held;
+    await expect(page.getByText("正在压缩图片（1/2）· first.png")).toBeVisible();
+    await expect(page.getByRole("slider")).toBeDisabled();
+    await page.getByRole("button", { name: "取消处理" }).click();
+    await expect(page.getByText(/正在取消/)).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(new Event("resume-image")));
+    await expect(page.getByText(/已取消压缩/)).toBeVisible();
+    await expect(page.getByRole("button", { name: /下载/ })).toHaveCount(0);
     await page.getByRole("button", { name: "压缩图片" }).click();
     await expect(page.locator('p[role="status"]')).toContainText("已压缩 2 张图片，可下载单张文件或 ZIP。");
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: "下载 ZIP" }).click();
     expect((await downloadPromise).suggestedFilename()).toBe("compressed-images.zip");
+    await expect(page.getByText("已生成 compressed-images.zip，下载已开始。")).toBeVisible();
   });
 });
 

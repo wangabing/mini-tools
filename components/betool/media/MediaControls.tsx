@@ -132,11 +132,23 @@ export function NumberField({ label, value, min, max, onChange }: {
   );
 }
 
-export function MediaResult({ busy, busyText = "正在处理…", error, message }: { busy: boolean; busyText?: string; error: string; message: string }) {
+export function MediaResult({ busy, busyText = "正在处理…", error, message, cancel, cancelling }: {
+  busy: boolean;
+  busyText?: string;
+  error: string;
+  message: string;
+  cancel?: () => void;
+  cancelling?: boolean;
+}) {
   return (
     <>
       {error && <p className={styles.error} role="alert">{error}</p>}
-      {busy || message ? <p className={styles.status} role="status">{busy ? busyText : message}</p> : null}
+      {busy && cancel ? (
+        <div className={styles.progress}>
+          <p role="status">{cancelling ? "正在取消，等待当前步骤结束…" : busyText}</p>
+          <button type="button" onClick={cancel} disabled={cancelling}>取消处理</button>
+        </div>
+      ) : busy || message ? <p className={styles.status} role="status">{busy ? busyText : message}</p> : null}
     </>
   );
 }

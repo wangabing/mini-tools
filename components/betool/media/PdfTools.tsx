@@ -4,7 +4,8 @@ import { Download, RotateCcw, RotateCw } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import { FilePicker, FileQueue, MediaResult, SortButtons, moveItem } from "./MediaControls";
-import { basename, downloadBlob, downloadZip, formatFileSize, messageFor } from "./mediaBrowser";
+import { basename, downloadBlob, downloadZip, formatFileSize, messageFor, startFile } from "./mediaBrowser";
+import { useMediaTask } from "./useMediaTask";
 import { compressPdf, exportPdfPages, imagesToPdf, mergePdfs, openPdf, pdfImages, pdfThumbnails, validateMergeFiles } from "./pdfBrowser";
 import styles from "./media.module.css";
 
@@ -28,14 +29,13 @@ export function PdfTools({ slug, basePath }: { slug: PdfToolSlug; basePath: stri
   const [margin, setMargin] = useState(0);
   const [quality, setQuality] = useState(70);
   const [format, setFormat] = useState<"jpg" | "png">("jpg");
-  const [busy, setBusy] = useState(false);
-  const [busyText, setBusyText] = useState("正在处理…");
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const task = useMediaTask();
+  const { busy, setError, setMessage, run } = task;
   const file = files[0];
   const usesQueue = slug === "mergepdf" || slug === "imagetopdf";
   const usesPages = slug === "splitpdf" || slug === "managepdf" || slug === "rotatepdf";
   const merging = slug === "mergepdf";
+  const unread = merging && files.some((entry) => !fileInfo.has(entry));
   const canMerge = files.length >= 2 && files.every((entry) => fileInfo.get(entry)?.pages);
   const totalPages = files.reduce((total, entry) => total + (fileInfo.get(entry)?.pages ?? 0), 0);
   const pageValidationError = files.map((entry) => fileInfo.get(entry)?.error).find(Boolean);
@@ -50,14 +50,18 @@ export function PdfTools({ slug, basePath }: { slug: PdfToolSlug; basePath: stri
     pdftoimage: "转换并下载 ZIP",
   };
 
-  async function process(task: () => Promise<void>, status = "正在处理…") {
-    setBusy(true);
-    setBusyText(status);
-    setError("");
-    setMessage("");
-    try { await task(); }
-    catch (failure) { setError(messageFor(failure)); }
-    finally { setBusy(false); }
+  function inspect(queue: File[]) {
+    const pending = queue.filter((entry) => !fileInfo.has(entry));
+    void run(async (context) => {
+      for (const [index, entry] of pending.entries()) {
+        await startFile(context, "正在读取 PDF", pending, index);
+        let info: PdfInfo;
+        try { info = { pages: (await openPdf(entry)).getPageCount() }; }
+        catch (failure) { info = { error: messageFor(failure) }; }
+        context.signal.throwIfAborted();
+        setFileInfo((previous) => new Map(previous).set(entry, info));
+      }
+    }, "已取消读取，文件和已读取的页数已保留。");
   }
 
   function selectFiles(selected: File[]) {
@@ -69,14 +73,7 @@ export function PdfTools({ slug, basePath }: { slug: PdfToolSlug; basePath: stri
         try { validateMergeFiles(next); }
         catch (failure) { setError(messageFor(failure)); return; }
         setFiles(next);
-        void process(async () => {
-          const inspected = new Map<File, PdfInfo>();
-          for (const entry of selected) {
-            try { inspected.set(entry, { pages: (await openPdf(entry)).getPageCount() }); }
-            catch (failure) { inspected.set(entry, { error: messageFor(failure) }); }
-          }
-          setFileInfo((previous) => new Map([...previous, ...inspected]));
-        }, "正在读取 PDF…");
+        inspect(next);
       } else {
         setFiles((previous) => [...previous, ...selected]);
       }
@@ -90,7 +87,7 @@ export function PdfTools({ slug, basePath }: { slug: PdfToolSlug; basePath: stri
       setFiles(selected);
       return;
     }
-    void process(async () => {
+    void run(async () => {
       const document = await openPdf(selected[0]);
       setPages(document.getPageIndices().map((index) => ({ index, rotation: 0, selected: false })));
       setFiles(selected);
@@ -106,9 +103,11 @@ export function PdfTools({ slug, basePath }: { slug: PdfToolSlug; basePath: stri
   }
 
   function download(selectedOnly = false) {
-    void process(async () => {
+    void run(async (context) => {
       if (slug === "mergepdf") {
-        downloadPdf(await mergePdfs(files), "merged.pdf");
+        const bytes = await mergePdfs(files, context);
+        context.signal.throwIfAborted();
+        downloadPdf(bytes, "merged.pdf");
         setMessage("已生成 merged.pdf，下载已开始。");
       } else if (slug === "imagetopdf") {
         downloadPdf(await imagesToPdf(files, margin), "images.pdf");
@@ -134,34 +133,39 @@ export function PdfTools({ slug, basePath }: { slug: PdfToolSlug; basePath: stri
         downloadPdf(await exportPdfPages(file, selected), `${basename(file.name)}-${suffix}.pdf`);
       }
       if (slug !== "mergepdf") setMessage("文件已生成，下载已开始。");
-    });
+    }, merging ? "已取消合并，文件顺序已保留，未开始下载。" : undefined);
   }
 
+  const result = <MediaResult {...task} error={task.error || pageValidationError || ""} />;
   return (
     <div className={styles.panel}>
+      {merging && <div className={styles.notice}>
+        <p>文件仅在当前浏览器处理，不会上传。</p>
+        <p>最多选择 20 份 PDF，单份不超过 50 MB，总大小不超过 100 MB。按列表顺序合并。</p>
+        <p>读取和合并时可取消。当前步骤结束后停止，保留文件顺序。</p>
+      </div>}
+      <div className={styles.actions}>
+        <FilePicker label={slug === "imagetopdf" ? "选择图片" : "选择 PDF"} accept={slug === "imagetopdf" ? IMAGE_ACCEPT : PDF_ACCEPT}
+          multiple={usesQueue} disabled={busy} onFiles={selectFiles} />
+        {!usesQueue && file && <span className={styles.filename}>{file.name}</span>}
+        {unread && !busy && <button type="button" onClick={() => inspect(files)}>继续读取</button>}
+      </div>
+      {unread && result}
       <fieldset className={styles.fieldset} disabled={busy}>
-        {merging && <div className={styles.notice}>
-          <p>文件仅在当前浏览器处理，不会上传。</p>
-          <p>最多选择 20 份 PDF，单份不超过 50 MB，总大小不超过 100 MB。按列表顺序合并。</p>
-        </div>}
-        <div className={styles.actions}>
-          <FilePicker label={slug === "imagetopdf" ? "选择图片" : "选择 PDF"} accept={slug === "imagetopdf" ? IMAGE_ACCEPT : PDF_ACCEPT}
-            multiple={usesQueue} disabled={busy} onFiles={selectFiles} />
-          {!usesQueue && file && <span className={styles.filename}>{file.name}</span>}
-        </div>
         {usesQueue && <FileQueue files={files} reorderByDrag={merging && !busy} onChange={(next) => {
           setFiles(next);
           if (merging) setFileInfo((previous) => new Map(next.flatMap((entry) => {
             const info = previous.get(entry);
             return info ? [[entry, info] as const] : [];
           })));
+          setError("");
           setMessage("");
         }} detail={merging ? (entry, index) => {
           const info = fileInfo.get(entry);
-          return `第 ${index + 1} 份 · ${formatFileSize(entry.size)} · ${info?.pages ? `${info.pages} 页` : info?.error ? "读取失败" : "读取页数中"}`;
+          return `第 ${index + 1} 份 · ${formatFileSize(entry.size)} · ${info?.pages ? `${info.pages} 页` : info?.error ? "读取失败" : "待读取"}`;
         } : undefined} />}
         {merging && <p className={styles.queueSummary}>{files.length > 0
-          ? `共 ${files.length} 份文件，${totalPages} 页${files.length < 2 ? "，请选择至少 2 个 PDF 文件。" : ""}`
+          ? `共 ${files.length} 份文件，${unread ? "已读取 " : ""}${totalPages} 页${files.length < 2 ? "，请选择至少 2 个 PDF 文件。" : ""}`
           : "请选择至少 2 个 PDF 文件。"}</p>}
         {slug === "imagetopdf" && (
           <div className={styles.options} role="group" aria-label="页面边距">
@@ -242,7 +246,7 @@ export function PdfTools({ slug, basePath }: { slug: PdfToolSlug; basePath: stri
           )}
         </div>
       </fieldset>
-      <MediaResult busy={busy} busyText={busyText} error={error || pageValidationError || ""} message={message} />
+      {!unread && result}
     </div>
   );
 }

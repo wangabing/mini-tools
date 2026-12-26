@@ -1,4 +1,4 @@
-import { canvasBlob, createCanvas, drawImageFile } from "./mediaBrowser";
+import { canvasBlob, createCanvas, drawImageFile, type MediaTask, startFile } from "./mediaBrowser";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 
 export const PDF_MERGE_LIMITS = {
@@ -35,15 +35,21 @@ export async function openPdf(file: File) {
   }
 }
 
-export async function mergePdfs(files: File[]) {
+export async function mergePdfs(files: File[], task?: MediaTask) {
   const { PDFDocument } = await import("pdf-lib");
   const result = await PDFDocument.create();
-  for (const file of files) {
+  for (const [index, file] of files.entries()) {
+    if (task) await startFile(task, "正在合并 PDF", files, index);
     const source = await openPdf(file);
+    task?.signal.throwIfAborted();
     const pages = await result.copyPages(source, source.getPageIndices());
     for (const page of pages) result.addPage(page);
   }
-  return result.save();
+  task?.signal.throwIfAborted();
+  task?.report("正在生成 merged.pdf…");
+  const bytes = await result.save();
+  task?.signal.throwIfAborted();
+  return bytes;
 }
 
 export async function exportPdfPages(file: File, selections: { index: number; rotation?: number }[]) {
