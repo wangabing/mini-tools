@@ -1,6 +1,7 @@
 "use client";
 
 import { Download, RotateCcw, RotateCw } from "lucide-react";
+import { examplePdfs } from "./examples";
 import Image from "next/image";
 import { useState } from "react";
 import { FilePicker, FileQueue, MediaResult, SortButtons, moveItem } from "./MediaControls";
@@ -50,9 +51,12 @@ export function PdfTools({ slug, basePath }: { slug: PdfToolSlug; basePath: stri
     pdftoimage: "转换并下载 ZIP",
   };
 
-  function inspect(queue: File[]) {
-    const pending = queue.filter((entry) => !fileInfo.has(entry));
+  function inspect(queue?: File[]) {
     void run(async (context) => {
+      const selected = queue ?? await examplePdfs();
+      context.signal.throwIfAborted();
+      if (!queue) setFiles(selected);
+      const pending = selected.filter((entry) => !fileInfo.has(entry));
       for (const [index, entry] of pending.entries()) {
         await startFile(context, "正在读取 PDF", pending, index);
         let info: PdfInfo;
@@ -147,6 +151,7 @@ export function PdfTools({ slug, basePath }: { slug: PdfToolSlug; basePath: stri
       <div className={styles.actions}>
         <FilePicker label={slug === "imagetopdf" ? "选择图片" : "选择 PDF"} accept={slug === "imagetopdf" ? IMAGE_ACCEPT : PDF_ACCEPT}
           multiple={usesQueue} disabled={busy} onFiles={selectFiles} />
+        {merging && !files.length && <button type="button" disabled={busy} onClick={() => inspect()}>载入示例</button>}
         {!usesQueue && file && <span className={styles.filename}>{file.name}</span>}
         {unread && !busy && <button type="button" onClick={() => inspect(files)}>继续读取</button>}
       </div>

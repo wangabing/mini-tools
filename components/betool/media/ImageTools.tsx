@@ -1,5 +1,7 @@
 "use client";
 
+import { useToolSetting } from "../local-tools";
+import { exampleImages } from "./examples";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { CanvasPreview } from "./CanvasPreview";
@@ -160,7 +162,7 @@ export function ImageProcessingTool({ mode }: { mode: ImageMode }) {
 
 export function ImageCompressionTool() {
   const [files, setFiles] = useState<File[]>([]);
-  const [quality, setQuality] = useState(75);
+  const [quality, setQuality] = useToolSetting("quality");
   const [compressed, setCompressed] = useState<Blob[]>([]);
   const [comparison, setComparison] = useState<{ name: string; original: string; result: string }>();
   const task = useMediaTask();
@@ -211,6 +213,11 @@ export function ImageCompressionTool() {
               catch (failure) { task.setError(messageFor(failure)); return; }
               setFiles(selected);
             }} />
+          {!files.length && <button type="button" onClick={() => void task.run(async () => {
+            const sample = await exampleImages();
+            clearResults();
+            setFiles(sample);
+          })}>载入示例</button>}
         </div>
         {files.length > 0 && <>
           <p className={styles.queueSummary}>共 {files.length} 张图片，合计 {formatFileSize(totalSize)}</p>

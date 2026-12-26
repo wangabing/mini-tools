@@ -1,3 +1,4 @@
+import { LocalTools } from "./LocalTools";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -32,6 +33,7 @@ export function BeToolDirectory({ basePath, children }: { basePath: string; chil
           ))}
         </nav>
       </section>
+      <LocalTools titles={Object.fromEntries(BETOOL_TOOLS.filter(({ href }) => !href.includes("?")).map(({ slug, title }) => [slug, title]))} />
       <nav className={styles.learningLinks} aria-label="学习查询">
         <Link href="/learn/" prefetch={false}>学习查询</Link>
         {LEARNING_TOOLS.map(({ title, href }) => <Link key={href} href={href} prefetch={false}>{title}</Link>)}

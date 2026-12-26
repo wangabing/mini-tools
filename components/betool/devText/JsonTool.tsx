@@ -1,3 +1,4 @@
+import { useToolSetting } from "../local-tools";
 import { useMemo, useState } from "react";
 import { Action, Copy, Failure, Panel, SelectField, TextArea, saveText } from "./controls";
 import {
@@ -21,7 +22,7 @@ export function JsonTool() {
   const [result, setResult] = useState("");
   const [error, setError] = useState("");
   const [operationStatus, setOperationStatus] = useState("");
-  const [indent, setIndent] = useState<JsonIndent>(2);
+  const [indent, setIndent] = useToolSetting("indent");
   const [pending, setPending] = useState(false);
 
   const validation = useMemo(() => {
@@ -47,6 +48,7 @@ export function JsonTool() {
 
   function updateSource(value: string) {
     setSource(value);
+    setResult("");
     setError("");
     setOperationStatus("");
   }
@@ -77,6 +79,7 @@ export function JsonTool() {
 
   return (
     <Panel>
+      <p className={styles.jsonHint}>数据只在当前设备处理。输入 JSON 后可校验、格式化、复制或保存。</p>
       <div className={styles.jsonToolbar}>
         <span className={styles.jsonStatus} data-invalid={Boolean(displayedError)} role="status">{status}</span>
         <SelectField label="缩进" value={String(indent) as "2" | "4"} options={indentOptions} change={(value) => setIndent(Number(value) as JsonIndent)} />
@@ -102,7 +105,7 @@ export function JsonTool() {
           setError("");
           setOperationStatus("示例已载入");
         }}>示例</Action>
-        <Copy value={result || source} label="复制结果" />
+        <Copy key={result || source} value={result || source} label="复制结果" />
         <Action disabled={!result} onClick={() => saveText("formatted.json", result, "application/json")}>保存</Action>
         <Action disabled={pending} onClick={clear}>清空</Action>
       </div>
@@ -112,7 +115,7 @@ export function JsonTool() {
       </div>
       <Failure message={displayedError} />
       {duplicateMessage && <p className={styles.jsonWarning}>{duplicateMessage}</p>}
-      <p className={styles.jsonHint}>数据只在当前设备处理。格式化会保留数字、布尔值、数组和对象结构，排序键只调整对象键的顺序。</p>
+      <p className={styles.jsonHint}>格式化会保留数字、布尔值、数组和对象结构，排序键只调整对象键的顺序。</p>
     </Panel>
   );
 }

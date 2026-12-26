@@ -4,7 +4,7 @@ import path from "node:path";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const outputRoot = path.join(projectRoot, "out");
-const routes = ["index.html", "mergepdf/index.html", "json/index.html", "bar/index.html", "learn/poetry/index.html"];
+
 const limits = new Map([
   ["index.html", 700 * 1024],
   ["mergepdf/index.html", 780 * 1024],
@@ -23,8 +23,11 @@ function stripBasePath(urlPath) {
   }
 }
 
+for (const slug of ["imagecompress", "base64", "urlencode", "qrcode", "hashcalculator", "unit"]) {
+  limits.set(slug + "/index.html", 780 * 1024);
+}
 const failures = [];
-for (const route of routes) {
+for (const route of limits.keys()) {
   const file = path.join(outputRoot, route);
   let html;
   try {

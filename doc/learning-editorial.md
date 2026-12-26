@@ -11,6 +11,10 @@
 5. 外部链接固定到已核对的版本提交，链接失效时先标记待复核，不静默替换来源。
 6. 内容改动必须在 Pull Request 中说明来源、校对人和仍存在的版本差异。
 
+## 逐条复核记录
+
+[来源与复核台账](learning-review.md)收录现有条目的底本定位。运行 `./node_modules/.bin/vite-node scripts/review-sources.ts` 可打印候选行。新增时只追加相应行，保留既有签名。两位人员分别填写姓名与日期，在最后一栏记录差异、处理依据与明确结论。提交前使用 [PR 模板](../.github/pull_request_template.md) 记录抽查范围。
+
 ## 自动检查
 
 ```bash

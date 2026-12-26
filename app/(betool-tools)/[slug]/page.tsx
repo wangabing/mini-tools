@@ -1,7 +1,9 @@
+import { Favorite } from "@/components/betool/LocalTools";
+import { ToolGuide, toolMetadata } from "@/components/betool/ToolGuide";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getGitHubPagesBasePath, getSiteUrlForPath } from "@/src/config/site";
+import { getGitHubPagesBasePath } from "@/src/config/site";
 import { BETOOL_BASIC_TOOLS, BETOOL_TOOLS, BETOOL_TOOL_SLUGS } from "@/src/data/betool";
 import { ToolLoader } from "@/components/betool/ToolLoader";
 import styles from "@/components/betool/betool-tools.module.css";
@@ -28,12 +30,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const tool = BETOOL_TOOLS.find((entry) => entry.slug === slug);
-  return tool ? {
-    title: tool.title,
-    description: tool.description,
-    alternates: { canonical: getSiteUrlForPath(`/${slug}/`) },
-  } : {};
+  return toolMetadata(slug);
 }
 
 export default async function ToolPage({ params }: PageProps) {
@@ -46,10 +43,11 @@ export default async function ToolPage({ params }: PageProps) {
 
   return (
     <main className={styles.workbench}>
-      <h1 className={styles.panel}>{tool.title}</h1>
+      <header className={styles.panel}><h1>{tool.title}</h1><Favorite slug={slug} /></header>
       <Suspense>
         <ToolLoader slug={slug} category={category} basePath={getGitHubPagesBasePath()} />
       </Suspense>
+      <ToolGuide slug={slug} />
     </main>
   );
 }

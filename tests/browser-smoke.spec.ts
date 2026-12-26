@@ -375,3 +375,39 @@ test.describe("重点文本工具浏览器流程", () => {
     await expect(page.getByLabel("华氏度(℉)")).toHaveValue("33.8");
   });
 });
+
+test("本地偏好支持收藏、相关跳转、最近使用和清除", async ({ page }) => {
+  await page.goto("/json/");
+  const indent = page.getByLabel("缩进");
+  await indent.selectOption("4");
+  await page.getByLabel("代码").fill('{"private":123}');
+  await page.getByRole("button", { name: "收藏", exact: true }).click();
+  await expect(page.getByRole("button", { name: "已收藏" })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("xiaozhan.tools.v1"))).not.toContain("private");
+  await page.getByRole("navigation", { name: "相关工具" }).getByRole("link", { name: "URL编码/解码" }).click();
+  await expect(page.getByLabel("待处理的文本")).toHaveValue("");
+  await page.goto("/");
+  await expect(page.getByRole("navigation", { name: "最近使用" }).getByRole("link").first()).toHaveText("URL编码/解码");
+  await page.getByRole("navigation", { name: "我的收藏" }).getByRole("link", { name: "JSON格式化与校验" }).click();
+  await expect(indent).toHaveValue("4");
+  await page.goto("/privacy/");
+  await page.getByRole("button", { name: "清除工具记录" }).click();
+  await expect(page.getByText("已清除收藏、最近使用和工具偏好。")).toBeVisible();
+  await page.goto("/json/");
+  await expect(indent).toHaveValue("2");
+  await expect(page.getByRole("button", { name: "收藏", exact: true })).toBeVisible();
+});
+
+test("PDF 和图片样例在本地载入并可直接处理", async ({ page }) => {
+  await page.goto("/mergepdf/");
+  await page.getByRole("button", { name: "载入示例" }).click();
+  await expect(page.getByText("共 2 份文件，2 页")).toBeVisible();
+  await page.getByRole("button", { name: "上移封面.pdf" }).click();
+  await expect(page.getByRole("list", { name: "文件顺序" }).getByRole("listitem").first()).toContainText("封面.pdf");
+  await expect(page.getByRole("button", { name: "合并并下载" })).toBeEnabled();
+  await page.goto("/imagecompress/");
+  await page.getByRole("button", { name: "载入示例" }).click();
+  await expect(page.getByText(/共 2 张图片/)).toBeVisible();
+  await page.getByRole("button", { name: "压缩图片" }).click();
+  await expect(page.getByText(/已压缩 2 张图片/)).toBeVisible();
+});

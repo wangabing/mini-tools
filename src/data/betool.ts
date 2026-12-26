@@ -192,7 +192,7 @@ export const BETOOL_CATEGORIES: BeToolCategory[] = [
         title: "图片压缩",
         href: "/imagecompress/",
         icon: "image_compress.svg",
-        description: "在线压缩图片大小，支持调节图片质量和尺寸，浏览器本地处理",
+        description: "在线压缩图片大小，支持调节图片质量和压缩前后对照，浏览器本地处理",
       },
       {
         title: "假图检测",
@@ -318,7 +318,7 @@ export const BETOOL_CATEGORIES: BeToolCategory[] = [
         title: "单位换算",
         href: "/unit/",
         icon: "unit.png",
-        description: "在线重量、长度、面积、时间、角度、速度、温度、压力、热量、功率等换算",
+        description: "在线重量、长度、面积、时间、温度、压力、热量和功率换算",
       },
       {
         title: "摩斯电码",

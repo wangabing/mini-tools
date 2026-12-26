@@ -12,7 +12,7 @@
     "test": "vitest run",
     "test:browser": "playwright test",
     "test:watch": "vitest",
-    "check:content": "node scripts/validate-learning-content.mjs",
+    "check:content": "node scripts/validate-learning-content.mjs && vite-node scripts/review-sources.ts -- --check",
     "check:site": "node scripts/verify-static-site.mjs",
     "check:bundles": "node scripts/check-bundle-budget.mjs",
     "check:quality": "node scripts/check-quality-gates.mjs",

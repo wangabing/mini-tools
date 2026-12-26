@@ -115,3 +115,12 @@ describe("QR code input", () => {
     expect(validateQrContent(QR_EXAMPLE)).toBe(QR_EXAMPLE);
   });
 });
+
+it("生成的两份 PDF 示例均可读取和合并", async () => {
+  const { examplePdfs } = await import("@/components/betool/media/examples");
+  const files = await examplePdfs();
+  expect(files.map((file) => file.name)).toEqual(["正文.pdf", "封面.pdf"]);
+  validateMergeFiles(files);
+  const output = await PDFDocument.load(await mergePdfs(files.reverse()));
+  expect(output.getPageCount()).toBe(2);
+});

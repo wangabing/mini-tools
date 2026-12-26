@@ -1,0 +1,34 @@
+.control, .shelf nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 14px;
+  font-weight: 400;
+}
+.control button {
+  border: 1px solid #cedee7;
+  background: white;
+  color: var(--accent);
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.control button[aria-pressed="true"], .control button:hover {
+  background: #eaf5fa;
+  border-color: var(--accent);
+}
+.shelf {
+  margin: 0 0 20px;
+  padding: 10px 16px;
+  border-left: 3px solid var(--accent);
+  background: white;
+  border-radius: 0 10px 10px 0;
+}
+.shelf a {
+  padding: 6px 0;
+  color: var(--accent);
+}
+.shelf a:hover { text-decoration: underline; }
+.shelf .manage { display: inline-block; font-size: 13px; color: var(--muted); }

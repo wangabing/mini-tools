@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { Favorite } from "./LocalTools";
+import { useState, type ReactNode } from "react";
 import type { BeToolLocalTool } from "@/src/data/betool";
 import { decodeBase64, decodeUrl, encodeBase64, encodeUrl, validateUuidCount } from "./basic-tools";
 import styles from "./betool-tools.module.css";
@@ -164,12 +165,13 @@ function UuidGenerator() {
   );
 }
 
-export function BeToolWorkbench({ tool }: { tool: BeToolLocalTool }) {
+export function BeToolWorkbench({ tool, children }: { tool: BeToolLocalTool; children?: ReactNode }) {
   const { title, description } = toolContent[tool];
 
   return (
     <main className={styles.workbench}>
-      <h1 className={styles.panel}>{title}</h1>
+      <header className={styles.panel}><h1>{title}</h1><Favorite slug={tool} /></header>
+      <p className={styles.localHint}>处理在当前设备完成，默认不会上传输入或结果。</p>
       {tool === "urlencode" && <UrlCodec />}
       {tool === "base64" && (
         <div className={styles.panel}>
@@ -178,11 +180,10 @@ export function BeToolWorkbench({ tool }: { tool: BeToolLocalTool }) {
         </div>
       )}
       {tool === "uuid" && <UuidGenerator />}
-      <p className={styles.localHint}>处理在当前设备完成，默认不会上传输入或结果。</p>
-      <section className={`${styles.panel} ${styles.description}`} aria-labelledby="tool-description">
+      {children ?? <section className={`${styles.panel} ${styles.description}`} aria-labelledby="tool-description">
         <h2 id="tool-description"><span>描述</span></h2>
         <p>{description}</p>
-      </section>
+      </section>}
     </main>
   );
 }

@@ -19,17 +19,29 @@ export function QrTool() {
   const [canvas, setCanvas] = useState<HTMLCanvasElement>();
   const task = useMediaTask();
 
+  function invalidate() {
+    setCanvas(undefined);
+    task.setMessage("");
+    task.setError("");
+  }
+
   return (
-    <form className={styles.panel} onSubmit={(event) => {
+    <form onChange={invalidate} className={styles.panel} onSubmit={(event) => {
       event.preventDefault();
       setCanvas(undefined);
       void task.run(async () => {
         const payload = validateQrContent(content);
         const { default: QRCode } = await import("qrcode");
         const output = createCanvas(size, size);
-        await QRCode.toCanvas(output, payload, { width: size, margin, errorCorrectionLevel: level, color: { dark: foreground, light: background } });
+        try {
+          await QRCode.toCanvas(output, payload, { width: size, margin, errorCorrectionLevel: level, color: { dark: foreground, light: background } });
+        } catch (cause) {
+          throw new Error("二维码生成失败，请缩短内容或降低纠错级别。", { cause });
+        }
         if (logo) {
-          const image = await drawImageFile(logo);
+          const image = await drawImageFile(logo).catch((cause) => {
+            throw new Error("无法读取 Logo，请选择有效图片或移除 Logo。", { cause });
+          });
           const logoSize = output.width * 0.18;
           const scale = logoSize / Math.max(image.width, image.height);
           const context = canvasContext(output);
@@ -64,7 +76,7 @@ export function QrTool() {
             task.setMessage("示例已载入。");
           }}>示例</button>
           <FilePicker label="添加 Logo" accept="image/*" disabled={task.busy} onFiles={([file]) => setLogo(file)} />
-          {logo && <button type="button" onClick={() => setLogo(undefined)}>移除 Logo</button>}
+          {logo && <button type="button" onClick={() => { setLogo(undefined); invalidate(); }}>移除 Logo</button>}
           <button type="submit" data-variant="primary">生成二维码</button>
         </div>
         {canvas && <div className={styles.result}>

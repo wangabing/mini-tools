@@ -77,3 +77,13 @@ PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:9323/ PLAYWRIGHT_USE_PREVIEW=1 PLAYWR
 4. 用微信或支付宝扫描生成的示例二维码并核对内容。组合收款码另用授权的真实样例验证。
 5. 使用 Lighthouse 或 WebPageTest 记录移动网络的首屏指标。
 6. 若需要学习区正式发布，由人工逐条复核新增诗词和历史摘要。
+
+## 2026-12-26 本地复用、相关工具和发布前检查
+
+- macOS 14.6.1，Node.js 23.4.0。根路径 `npm run verify` 通过 83 项测试、114 页构建、76 条必需路径和 112 份 HTML 检查。检查了 71 个工具的标题、描述、canonical、Open Graph 与站点地图，以及 8 个重点工具的使用说明和相关导航。项目子路径在本轮中途以 `GITHUB_PAGES=true NEXT_PUBLIC_SITE_URL=https://example.org/mini-tools npm run verify` 通过，彼时有 82 项测试。
+- `tests/betool-local.test.tsx` 在 jsdom 中检查收藏增删、最近六项、偏好恢复、清除范围、损坏存储、禁止写入、JSON 编辑后旧结果失效和关联目标。PDF 样例通过实际合并测试。未引入默认上传或分析请求，浏览器网络观察仍需复测。
+- 资产检查扩展至全部重点工具。根路径首页引用 616 KiB，现代脚本 482 KiB，兼容脚本 110 KiB。Base64 和 URL 各引用 623 KiB，其余六个重点工具各 618 KiB。子路径首页引用 617 KiB，现代脚本 483 KiB，兼容脚本 110 KiB。既有预算未放宽。静态引用量不包含用户操作后才加载的全部资源。
+- Playwright 1.66.1 发现 24 条流程，包括桌面与模拟移动各 12 条。运行生产预览时第一个 Chromium 进程在页面打开前收到 SIGTRAP，后续 23 条未运行。新增偏好、示例、取消和复制断言没有浏览器通过记录。
+- Lighthouse 12.8.2 对本地生产预览执行移动性能检查时，Chrome 没有提供调试端口，未获得评分。手动工作流 [Mobile Lighthouse review](../.github/workflows/performance.yml) 可在 GitHub Actions 运行首页和八个重点工具，报告按提交归档。本轮未触发远端工作流。
+- 只读访问线上旧版本，首页首次超时后重试返回 200。robots 指向正式站点地图，地图含 109 个地址。八个重点页均返回对应 canonical，八个 og:url 仍为首页。新构建已在本地按工具路径生成，发布后需复核。
+- 来源检查已匹配 [56 条现有记录](learning-review.md)，未发布新内容。人工校对、[设备记录](device-review.md)、扫码、大文件下载、低内存与运行时性能均待核验。

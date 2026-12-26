@@ -1,0 +1,35 @@
+name: Mobile Lighthouse review
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.19.0
+          cache: npm
+      - run: npm ci
+      - run: npm run verify
+      - name: Measure production export with mobile simulation
+        run: |
+          mkdir -p reports
+          google-chrome --version > reports/environment.txt
+          git rev-parse HEAD >> reports/environment.txt
+          python3 -m http.server 3000 --bind 127.0.0.1 --directory out &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:3000/ -o /dev/null
+          for page in home json mergepdf imagecompress base64 urlencode qrcode hashcalculator unit; do
+            route="$page/"
+            if [ "$page" = home ]; then route=""; fi
+            npx --yes lighthouse@12.8.2 "http://127.0.0.1:3000/$route" --only-categories=performance --chrome-flags="--headless --disable-gpu" --output=json --output-path="reports/$page.json" --quiet
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-lighthouse-${{ github.sha }}
+          path: reports/

@@ -2,12 +2,23 @@
   margin: 32px 20px 0;
 }
 
+.workbench > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
 .workbench h1 {
   margin: 0 0 20px;
   font-size: 20px;
   font-weight: 500;
   line-height: 28px;
 }
+
+.workbench > header h1 { margin: 0; }
 
 .panel {
   padding: 16px;
@@ -166,7 +177,7 @@
 }
 
 .localHint {
-  margin: 12px 0 0;
+  margin: 0 0 12px;
   padding: 0 16px;
   color: #596575;
   font-size: 13px;
@@ -200,3 +211,27 @@
   padding: 0 16px 16px;
   color: #3a4154;
 }
+
+.guide {
+  margin-top: 16px;
+  background: white;
+  padding: 16px;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+}
+.guide nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: center;
+  border-bottom: 1px solid #e1e8ec;
+  padding-bottom: 10px;
+}
+.guide nav a, .guide summary {
+  color: var(--accent);
+  padding-block: 6px;
+  cursor: pointer;
+}
+.guide nav a:hover { text-decoration: underline; }
+.guide p { margin: 10px 0; }
