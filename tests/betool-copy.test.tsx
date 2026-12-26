@@ -1,11 +1,22 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { BeToolWorkbench } from "@/components/betool/BeToolWorkbench";
 import { educationTools } from "@/components/betool/academic/EducationTools";
 import { HashCalculator } from "@/components/betool/devText/code-tools";
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+let clipboardText = "";
+beforeEach(() => {
+  clipboardText = "";
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: {
+      readText: vi.fn(async () => clipboardText),
+      writeText: vi.fn(async (value: string) => { clipboardText = value; }),
+    },
+  });
+});
 afterEach(() => vi.restoreAllMocks());
 
 it("单位示例可复制为两列，重新输入或溢出时不提供旧结果", async () => {
@@ -76,6 +87,7 @@ it("哈希复制后切换算法会清除反馈", async () => {
   render(<HashCalculator />);
   await user.click(screen.getByRole("button", { name: "示例" }));
   await user.click(screen.getByRole("button", { name: "计算哈希" }));
+  await waitFor(() => expect(screen.getByLabelText("哈希结果")).toHaveValue("5d41402abc4b2a76b9719d911017c592"));
   await user.click(screen.getByRole("button", { name: "复制结果" }));
   expect(await navigator.clipboard.readText()).toBe("5d41402abc4b2a76b9719d911017c592");
   expect(screen.getByRole("status")).toHaveTextContent("已复制");
