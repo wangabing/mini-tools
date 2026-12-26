@@ -196,36 +196,45 @@ export function HashCalculator({ md5Only = false }: { md5Only?: boolean }) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const short = result.slice(8, 24);
+
+  function resetResult() {
+    setResult("");
+    setError("");
+  }
+
   return (
     <Panel>
       <p>计算仅在当前浏览器完成，不会上传输入。</p>
-      <TextArea label="请输入要计算哈希的文本" value={source} change={setSource} readOnly={pending} />
+      <TextArea label="请输入要计算哈希的文本" value={source} readOnly={pending}
+        change={(value) => { setSource(value); resetResult(); }} />
       {!md5Only && <div className={styles.row}>
-        <SelectField label="哈希算法" value={algorithm} options={algorithms} change={setAlgorithm} />
-        {algorithm.startsWith("HMAC-") && <TextField label="密钥" type="password" value={secret} change={setSecret} />}
+        <SelectField label="哈希算法" value={algorithm} options={algorithms} disabled={pending}
+          change={(value) => { setAlgorithm(value); resetResult(); }} />
+        {algorithm.startsWith("HMAC-") && <TextField label="密钥" type="password" value={secret} readOnly={pending}
+          change={(value) => { setSecret(value); resetResult(); }} />}
       </div>}
       <div className={styles.row}>
-        <Action onClick={() => { setSource("hello"); setResult(""); setError(""); }}>示例</Action>
+        <Action disabled={pending} onClick={() => { setSource("hello"); resetResult(); }}>示例</Action>
         <Action variant="primary" disabled={pending} onClick={async () => {
           setPending(true);
           setError("");
           try {
             setResult(await calculateHash(source, algorithm, secret));
-          } catch (cause) {
+          } catch {
             setResult("");
-            setError(cause instanceof Error ? cause.message : "哈希计算失败");
+            setError(source ? "哈希计算失败，请检查浏览器是否支持所选算法" : "请输入要计算哈希的文本");
           } finally {
             setPending(false);
           }
         }}>{md5Only ? "MD5加密" : "计算哈希"}</Action>
-        <Copy value={result} />
-        <Action disabled={pending} onClick={() => { setSource(""); setResult(""); setError(""); setSecret(""); }}>清空</Action>
+        <Copy key={result} value={result} />
+        <Action disabled={pending} onClick={() => { setSource(""); resetResult(); setSecret(""); }}>清空</Action>
       </div>
       <Failure message={error} />
       {md5Only ? (
         <div className={styles.columns}>
           {[["32位小写", result], ["32位大写", result.toUpperCase()], ["16位小写", short], ["16位大写", short.toUpperCase()]].map(([label, value]) => (
-            <div key={label} className={styles.stack}><TextField label={label} value={value} /><Copy value={value} label={"复制" + label} /></div>
+            <div key={label} className={styles.stack}><TextField label={label} value={value} /><Copy key={value} value={value} label={"复制" + label} /></div>
           ))}
         </div>
       ) : <TextArea label="哈希结果" value={result} mono />}

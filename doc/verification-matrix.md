@@ -14,7 +14,7 @@
 | 图片处理 | Canvas 输出、尺寸、像素和下载检查。图片压缩额外覆盖格式、损坏图片、30 张、单张 25 MB、总计 100 MB 限制，并通过 Chrome for Testing 161.0.8219.4 的 1280×720 与 Pixel 5 模拟 393×727 流程 | Safari、实体手机、超大图片和低内存设备 | 部分完成 |
 | 二维码 | 已独立解码预览画布及下载的 PNG，确认两者与输入一致 | 微信、支付宝等真实应用扫码 | 待外部验证 |
 | 图表导入导出 | CSV/XLS/XLSX 解析和文件输出 | 不同办公软件生成的真实文件 | 部分完成 |
-| 剪贴板 | jsdom 行为和组件提示 | HTTPS 权限、iOS Safari | 待外部 |
+| 剪贴板 | jsdom 覆盖四个工具的复制内容、失败重试与旧反馈清除，新增浏览器断言待复跑 | HTTPS 权限、iOS Safari | 部分完成 |
 | M3U8 播放 | 站内示例资源和播放器逻辑 | 外部流源、跨域和网络环境 | 待外部 |
 | 移动布局 | 静态 CSS 检查和本地视口 | Chrome、Safari、实体手机 | 待外部 |
 | 无上传行为 | 源码搜索和 JSON、PDF、图片、二维码、Base64、URL、Hash、单位换算 Playwright Network 观察 | 正式域名抓包 | 部分完成 |
@@ -52,6 +52,13 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory out
 ```bash
 PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:9323/ PLAYWRIGHT_USE_PREVIEW=1 PLAYWRIGHT_HTML_OPEN=never npm run test:browser -- --workers=1 --reporter=list,html
 ```
+
+## 2026-12-26 W2-B 长输入和复制反馈
+
+- macOS 14.6.1、Node.js 23.4.0、Vitest 3.2.4。运行 `npm run verify`，73 项测试通过，构建 114 页，静态检查覆盖 76 条必需路径和 112 份 HTML。首屏现代脚本 480 KiB，兼容脚本 110 KiB，预算未调整。
+- `tests/betool-basic.test.tsx` 和 `tests/betool-dev-text.test.tsx` 用中文、表情、空格、符号和换行重复 32768 次，检查 Base64、URL 往返和 MD5。Base64 和 MD5 分别与 Node Buffer 和 crypto 对照。另测错误填充、非法 UTF-8、空值和损坏的 URL 转义。
+- `tests/betool-copy.test.tsx` 通过 jsdom 模拟剪贴板检查两栏 Base64、URL、哈希和单位换算。URL 写入拒绝后保留结果并可重试。长度示例复制 22 行，修改输入清除旧值，空值和 1024 位整数分别提示输入错误和溢出。
+- Playwright 1.66.1 可发现桌面和 Pixel 5 模拟视口共 20 条用例。直接启动与当前会话启动的本机 Playwright 服务均在打开页面前退出，完整 Chrome for Testing 161.0.8219.4 和系统 Chrome 159.0.8154.113 均出现 `SIGABRT`。本轮没有页面、网络、剪贴板或布局验证结论。待在可启动 Chromium 的环境按上节命令复测，重点检查写入后读回、拒绝写入、编辑后状态和温度示例。真实设备权限仍单独验收。
 
 ## 最小外部协助清单
 

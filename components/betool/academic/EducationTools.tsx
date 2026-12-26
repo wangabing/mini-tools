@@ -3,22 +3,15 @@
 import { ClipboardCopy } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import { useCopy } from "../useCopy";
 import { convertUnit, decodeMorse, encodeMorse, radices, readRadix, unitCategories, writeRadix } from "./conversions";
 import styles from "./academic.module.css";
 
 export function CopyValue({ value, label = "复制" }: { value: string; label?: string }) {
-  const [status, setStatus] = useState("");
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(value);
-      setStatus("已复制");
-    } catch {
-      setStatus("无法访问剪贴板，请手动复制");
-    }
-  }
+  const { copy, status, disabled } = useCopy(value);
   return <span className={styles.copy}>
-    <button type="button" onClick={copy} disabled={!value} title={label}><ClipboardCopy size={15} />{label}</button>
-    {status && <span className={styles.copyStatus} role="status">{status}</span>}
+    <button type="button" onClick={copy} disabled={disabled} title={label}><ClipboardCopy size={15} />{label}</button>
+    <span className={styles.copyStatus} role="status">{status}</span>
   </span>;
 }
 
@@ -49,29 +42,48 @@ function UnitFields({ name, groups }: {
   groups: (typeof unitCategories)[number][2];
 }) {
   const [values, setValues] = useState<Record<string, string>>({});
-  const [error, setError] = useState("");
+  const [table, setTable] = useState("");
+  const [error, setError] = useState<{ unit: Unit; message: string } | null>(null);
   type Unit = (typeof groups)[number]["units"][number];
 
-  function convert(source: Unit, key: string) {
-    const input = values[key]?.trim();
+  function reset(draft: Record<string, string> = {}) {
+    setValues(draft);
+    setTable("");
+    setError(null);
+  }
+
+  function convert(source: Unit, raw: string) {
+    const input = raw.trim();
     const value = Number(input);
-    if (!input || !Number.isFinite(value)) {
-      setError(`请输入有效的${name}数值`);
+    if (!input || Number.isNaN(value)) {
+      setError({ unit: source, message: `请输入有效的${name}数值` });
       return;
     }
-    const next = Object.fromEntries(groups.flatMap((group) => group.units.map((target) => {
-      const result = convertUnit(value, source, target);
-      return [group.name + target[0], Number(Number(result.toPrecision(14))).toString()];
-    })));
-    if (Object.values(next).some((result) => !Number.isFinite(Number(result)))) {
-      setError("换算结果超出数值范围");
-      return;
+    const next: Record<string, string> = {};
+    const rows: string[] = [];
+    for (const group of groups) {
+      for (const target of group.units) {
+        const result = convertUnit(value, source, target);
+        const formatted = Number(result.toPrecision(14));
+        if (!Number.isFinite(formatted)) {
+          setError({ unit: source, message: "换算结果超出数值范围" });
+          return;
+        }
+        next[group.name + target[0]] = String(formatted);
+        rows.push(`${target[0]}\t${formatted}`);
+      }
     }
-    setError("");
+    setError(null);
     setValues(next);
+    setTable(rows.join("\n"));
   }
 
   return <>
+    <div className={styles.actions}>
+      <button type="button" onClick={() => convert(groups[0].units[0], "1")}>示例</button>
+      <CopyValue key={table} label="复制全部结果" value={table} />
+      <button type="button" onClick={() => reset()}>清除全部</button>
+    </div>
     {groups.map((group) => (
       <fieldset className={styles.unitGroup} key={group.name}>
         <legend>{group.name}</legend>
@@ -79,19 +91,21 @@ function UnitFields({ name, groups }: {
           {group.units.map((unit, index) => {
             const key = group.name + unit[0];
             const field = `unit-${group.name}-${index}`;
-            return <form key={key} onSubmit={(event) => { event.preventDefault(); convert(unit, key); }}>
+            const message = error?.unit === unit ? error.message : "";
+            return <form key={key} onSubmit={(event) => { event.preventDefault(); convert(unit, values[key] ?? ""); }}>
               <label htmlFor={field}>{unit[0]}</label>
               <div className={styles.line}>
-                <input id={field} inputMode="decimal" value={values[key] ?? ""} onChange={(event) => setValues({ ...values, [key]: event.target.value })} />
+                <input id={field} inputMode="decimal" value={values[key] ?? ""}
+                  aria-invalid={!!message} aria-describedby={message ? field + "-error" : undefined}
+                  onChange={(event) => reset({ [key]: event.target.value })} />
                 <button type="submit">转换</button>
               </div>
+              {message && <p id={field + "-error"} role="alert">{message}</p>}
             </form>;
           })}
         </div>
       </fieldset>
     ))}
-    <button type="button" onClick={() => { setValues({}); setError(""); }}>清除全部</button>
-    {error && <p role="alert">{error}</p>}
   </>;
 }
 

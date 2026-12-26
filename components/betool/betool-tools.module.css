@@ -69,6 +69,11 @@
   filter: brightness(0.96);
 }
 
+.workbench button:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -78,15 +83,13 @@
 }
 
 .copyControl {
-  position: relative;
   display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .message {
-  position: absolute;
-  z-index: 1;
-  bottom: calc(100% + 6px);
-  right: 0;
   padding: 4px 8px;
   border-radius: 6px;
   background: #eef4ff;
@@ -96,7 +99,18 @@
 }
 
 .message:empty {
-  padding: 0;
+  display: none;
+}
+
+.base64Result .copyControl {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.base64Result .message {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
 }
 
 .urlCodec {

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DevTextTool } from "@/components/betool/devText/DevTextTool";
@@ -215,6 +216,18 @@ describe("developer and text tools", () => {
     enter("请输入要计算哈希的文本", "abc");
     click("计算哈希");
     await waitFor(() => expect(screen.getByLabelText("哈希结果")).toHaveValue("900150983cd24fb0d6963f7d28e17f72"));
+  });
+
+  it("matches Node for long UTF-8 input and clears the digest on algorithm changes", async () => {
+    const source = "小站🧰 +/%\n".repeat(32768);
+    render(<DevTextTool slug="hashcalculator" />);
+    enter("请输入要计算哈希的文本", source);
+    click("计算哈希");
+    const expected = createHash("md5").update(source).digest("hex");
+    await waitFor(() => expect(screen.getByLabelText("哈希结果")).toHaveValue(expected));
+    enter("哈希算法", "SHA-256");
+    expect(screen.getByLabelText("哈希结果")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "复制结果" })).toBeDisabled();
   });
 
   it("rejects empty hash input with a Chinese message", async () => {

@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { BeToolLocalTool } from "@/src/data/betool";
 import { decodeBase64, decodeUrl, encodeBase64, encodeUrl, validateUuidCount } from "./basic-tools";
 import styles from "./betool-tools.module.css";
+import { useCopy } from "./useCopy";
 
 const toolContent = {
   urlencode: { title: "URL编码/解码", description: "在浏览器本地进行 URL 编码和解码，不上传输入。" },
@@ -23,24 +24,11 @@ function CopyButton({ value, label = "复制", primary = false }: {
   label?: string;
   primary?: boolean;
 }) {
-  const [status, setStatus] = useState("");
-
-  async function copy() {
-    if (!value) {
-      setStatus("暂无结果可复制");
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(value);
-      setStatus("复制成功");
-    } catch {
-      setStatus("复制失败，请手动复制结果");
-    }
-  }
+  const { copy, status, disabled } = useCopy(value);
 
   return (
     <span className={styles.copyControl}>
-      <button type="button" data-variant={primary ? "primary" : undefined} onClick={copy}>
+      <button type="button" data-variant={primary ? "primary" : undefined} onClick={copy} disabled={disabled}>
         {label}
       </button>
       <span className={styles.message} role="status">{status}</span>
@@ -75,6 +63,7 @@ function UrlCodec() {
         value={input}
         onChange={(event) => {
           setInput(event.target.value);
+          setResult("");
           setError("");
         }}
         spellCheck={false}
@@ -123,6 +112,7 @@ function Base64Field({ decode = false }: { decode?: boolean }) {
       <textarea aria-label={placeholder} placeholder={placeholder} value={input}
         onChange={(event) => {
           setInput(event.target.value);
+          setResult("");
           setError("");
         }} spellCheck={false} />
       <div className={styles.actions}>

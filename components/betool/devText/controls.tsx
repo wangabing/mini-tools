@@ -1,4 +1,5 @@
-import { useId, useState, type ComponentProps } from "react";
+import { useId, type ComponentProps } from "react";
+import { useCopy } from "../useCopy";
 import common from "../betool-tools.module.css";
 import styles from "./dev-text.module.css";
 
@@ -47,16 +48,18 @@ export function SelectField<T extends string>({
   options,
   value,
   change,
+  disabled,
 }: {
   label: string;
   options: readonly (readonly [T, string])[];
   value: T;
   change: (value: T) => void;
+  disabled?: boolean;
 }) {
   return (
     <label className={styles.field}>
       <span>{label}</span>
-      <select value={value} onChange={(event) => {
+      <select value={value} disabled={disabled} onChange={(event) => {
         const option = options.find(([key]) => key === event.target.value);
         if (option) change(option[0]);
       }}>
@@ -78,18 +81,11 @@ export function Toggle({
 }
 
 export function Copy({ value, label = "复制结果" }: { value: string; label?: string }) {
-  const [status, setStatus] = useState("");
+  const { copy, status, disabled } = useCopy(value);
   const id = useId();
   return (
     <>
-      <Action disabled={!value} aria-describedby={id} onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(value);
-          setStatus("已复制");
-        } catch {
-          setStatus("复制失败，请选择文本后手动复制");
-        }
-      }}>{label}</Action>
+      <Action disabled={disabled} aria-describedby={id} onClick={copy}>{label}</Action>
       <span id={id} role="status">{status}</span>
     </>
   );

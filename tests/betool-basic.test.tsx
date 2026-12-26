@@ -1,12 +1,33 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { BeToolWorkbench } from "@/components/betool/BeToolWorkbench";
+import { decodeBase64, decodeUrl, encodeBase64, encodeUrl } from "@/components/betool/basic-tools";
 
 function enter(label: string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
 
 describe("高频编码工具工作区", () => {
+  it("长文本跨字节分块后仍可完整往返", () => {
+    const source = "\uFEFF" + "小站🧰 +/%\n".repeat(32768);
+    const encoded = encodeBase64(source);
+    expect(encoded).toBe(Buffer.from(source).toString("base64"));
+    expect(decodeBase64(encoded)).toBe(source);
+    expect(decodeUrl(encodeUrl(source))).toBe(source);
+    expect(() => decodeUrl(encodeUrl(source) + "%")).toThrow("有效的 URL 编码");
+  });
+
+  it("区分无填充、错误填充和非法 UTF-8，拒绝无效 URL 字符", () => {
+    expect(decodeBase64(" Y\nQ ")).toBe("a");
+    expect(decodeBase64("YQ==")).toBe("a");
+    for (const input of ["YQ=", "A", "/w==", "  "]) {
+      expect(() => decodeBase64(input)).toThrow("有效的 UTF-8 Base64");
+    }
+    expect(() => encodeUrl("\uD800")).toThrow("无效字符");
+    expect(() => encodeUrl("")).toThrow("请输入要处理的文本");
+    expect(() => decodeUrl("")).toThrow("请输入要处理的文本");
+  });
+
   it("可以往返处理中文 URL，并解释非法编码", () => {
     render(<BeToolWorkbench tool="urlencode" />);
     enter("待处理的文本", "https://例子.cn/搜索?q=中文");
